@@ -32,7 +32,7 @@ class ExploreScreen extends StatelessWidget {
     final prov = context.watch<PlaceProvider>();
     final scaler = MediaQuery.textScalerOf(context);
     // Ô tìm kiếm cao theo cỡ chữ hệ thống; cộng dư để không bao giờ tràn
-    final headerExtent = 8 + (30 + scaler.scale(15) * 1.5) + 12 + 38 + 14;
+    final headerExtent = 8 + (30 + scaler.scale(15) * 1.5) + 12 + 38 + 8 + 38 + 14;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: context.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -271,6 +271,8 @@ class _PinnedSearchHeader extends SliverPersistentHeaderDelegate {
             ),
             SizedBox(height: 12),
             CategoryChips(),
+            SizedBox(height: 8),
+            PlaceFilterBar(),
           ],
         ),
       ),

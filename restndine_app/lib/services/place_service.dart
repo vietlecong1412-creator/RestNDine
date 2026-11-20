@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart' show Options;
 import '../models/category_model.dart';
+import '../models/place_detail.dart';
 import '../models/place_model.dart';
 import '../models/ai_summary_model.dart';
+import '../utils/formatters.dart';
 import 'api_exception.dart';
 import 'api_service.dart';
 
@@ -50,12 +52,103 @@ class PlaceService {
     }
   }
 
+  /// Tiện ích phổ biến nhất (nhãn + số nơi có), dùng cho bộ lọc "Tiện ích".
+  Future<List<(String, int)>> getAmenities({int top = 30}) async {
+    try {
+      final response = await _api.dio.get('/api/places/amenities', queryParameters: {'top': top});
+      if (response.data is List) {
+        return [
+          for (final e in response.data as List)
+            if (e is Map && e['label'] is String) (e['label'] as String, (e['count'] as num?)?.toInt() ?? 0),
+        ];
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// Id các nơi có đủ mọi tiện ích trong [labels] (lọc ở server vì danh sách không kèm tiện ích).
+  Future<Set<int>> getPlaceIdsWithAmenities(List<String> labels) async {
+    try {
+      final response = await _api.dio.get('/api/places', queryParameters: {'amenities': labels});
+      if (response.data is List) {
+        return {for (final e in response.data as List) if (e is Map && e['id'] is int) e['id'] as int};
+      }
+      throw const ApiException('Dữ liệu trả về không hợp lệ.');
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không lọc được theo tiện ích.');
+    }
+  }
+
   Future<PlaceModel> getPlaceDetail(int id) async {
     try {
       final response = await _api.dio.get('/api/places/$id');
       return PlaceModel.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
       throw ApiException.from(e, fallback: 'Không tải được thông tin địa điểm.');
+    }
+  }
+
+  /// Chi tiết đầy đủ: thông tin cơ bản (PlaceModel) + phần chỉ màn chi tiết cần (giờ theo tuần, tiện ích...).
+  Future<(PlaceModel, PlaceDetail)> getPlaceDetailFull(int id) async {
+    try {
+      final response = await _api.dio.get('/api/places/$id');
+      final json = response.data as Map<String, dynamic>;
+      return (PlaceModel.fromJson(json), PlaceDetail.fromJson(json));
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không tải được thông tin địa điểm.');
+    }
+  }
+
+  /// Bài đánh giá theo trang (cuộn vô hạn), có sắp xếp và lọc.
+  Future<ReviewPage> getReviews(
+    int placeId, {
+    ReviewSort sort = ReviewSort.relevant,
+    int page = 1,
+    int pageSize = 10,
+    Set<int> stars = const {},
+    String? query,
+    bool withPhotos = false,
+  }) async {
+    try {
+      final response = await _api.dio.get('/api/places/$placeId/reviews', queryParameters: {
+        'sort': sort.name,
+        'page': page,
+        'pageSize': pageSize,
+        if (stars.isNotEmpty) 'stars': stars.toList(),
+        if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+        if (withPhotos) 'withPhotos': true,
+      });
+      return ReviewPage.fromJson(response.data as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không tải được bài đánh giá.');
+    }
+  }
+
+  /// Các nơi đã lưu (mới lưu trước): id → thời điểm lưu.
+  Future<Map<int, DateTime>> getSavedIds() async {
+    try {
+      final response = await _api.dio.get('/api/saved');
+      final result = <int, DateTime>{};
+      for (final i in (response.data['items'] as List? ?? const [])) {
+        if (i is! Map) continue;
+        final id = ((i['place'] as Map?)?['id'] as num?)?.toInt();
+        if (id != null) result.putIfAbsent(id, () => parseServerDate(i['createdAt']) ?? DateTime.now());
+      }
+      return result;
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không tải được danh sách đã lưu.');
+    }
+  }
+
+  /// Lưu / bỏ lưu vào danh sách "Yêu thích"; trả về trạng thái mới.
+  Future<bool> setSaved(int placeId, bool saved) async {
+    try {
+      final response = saved
+          ? await _api.dio.post('/api/saved/$placeId')
+          : await _api.dio.delete('/api/saved/$placeId');
+      return response.data['saved'] == true;
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không lưu được địa điểm.');
     }
   }
 

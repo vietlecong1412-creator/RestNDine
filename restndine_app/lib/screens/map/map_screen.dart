@@ -21,6 +21,7 @@ import 'directions.dart';
 import 'my_location.dart';
 import 'place_clusters.dart';
 import 'place_marker_layer.dart';
+import 'search_focus.dart';
 
 /// Tab "Bản đồ": bản đồ toàn màn hình, tìm kiếm nổi phía trên, thẻ xem trước phía dưới.
 class MapScreen extends StatefulWidget {
@@ -49,6 +50,9 @@ class _MapScreenState extends State<MapScreen> {
   /// Camera đã do người dùng (kéo, tìm kiếm, chọn quán) điều khiển: không tự kéo về vị trí nữa.
   bool _cameraTouched = false;
   bool _centeredOnUser = false;
+
+  /// Người dùng đã kéo/zoom bản đồ: hiện nút "Tìm kiếm khu vực này".
+  bool _showAreaButton = false;
 
   @override
   void initState() {
@@ -122,13 +126,17 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitTo(prov.places));
   }
 
+  /// Đưa camera tới các kết quả gần người dùng nhất (không gom kết quả ở tỉnh khác vào khung nhìn).
   void _fitTo(List<PlaceModel> places) {
     if (!_mapReady || !mounted) return;
     _cameraTouched = true;
-    final points = [
-      for (final p in places)
-        if (p.hasValidLocation) LatLng(p.latitude, p.longitude),
-    ];
+    final points = searchFocusPoints(
+      [
+        for (final p in places)
+          if (p.hasValidLocation) LatLng(p.latitude, p.longitude),
+      ],
+      user: _location.position,
+    );
     if (points.isEmpty) return;
     if (points.length == 1) {
       _map.move(points.first, 16);
@@ -244,7 +252,10 @@ class _MapScreenState extends State<MapScreen> {
                     }
                   },
                   onPositionChanged: (_, hasGesture) {
-                    if (hasGesture) _cameraTouched = true;
+                    if (hasGesture) {
+                      _cameraTouched = true;
+                      if (!_showAreaButton) setState(() => _showAreaButton = true);
+                    }
                   },
                   onTap: (_, __) {
                     if (!routing) prov.selectPlace(null);
@@ -294,6 +305,26 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                           const SizedBox(height: 10),
                           const CategoryChips(floating: true),
+                          const SizedBox(height: 8),
+                          const PlaceFilterBar(floating: true),
+                          if (_showAreaButton || prov.hasArea)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Center(
+                                child: _SearchAreaButton(
+                                  active: prov.hasArea,
+                                  onTap: () {
+                                    if (prov.hasArea) {
+                                      prov.setArea(null, null);
+                                      setState(() => _showAreaButton = false);
+                                    } else {
+                                      final b = _map.camera.visibleBounds;
+                                      prov.setArea(b.southWest, b.northEast);
+                                    }
+                                  },
+                                ),
+                              ),
+                            ),
                           if (prov.isLoading)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -313,34 +344,18 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
 
-              // Nút nổi góc phải, ẩn khi đang xem một địa điểm (thẻ xem trước chiếm phía dưới).
-              // "Xem tất cả kết quả" chỉ khi đang tìm kiếm/lọc: xem tự do thì toàn bộ là cả nước,
-              // mà ở mức đó bản đồ không hiện ghim
+              // Nút nổi góc phải, ẩn khi đang xem một địa điểm (thẻ xem trước chiếm phía dưới)
               Positioned(
                 right: 16,
                 bottom: 34,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _PopIn(
-                      show: !routing && selected == null && prov.isFiltering,
-                      child: _MapButton(
-                        icon: Icons.zoom_out_map_rounded,
-                        tooltip: 'Xem tất cả kết quả',
-                        onTap: () => _fitTo(prov.places),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _PopIn(
-                      show: !routing && selected == null,
-                      child: _MapButton(
-                        icon: Icons.my_location_rounded,
-                        tooltip: 'Vị trí của tôi',
-                        busy: locating,
-                        onTap: _goToMyLocation,
-                      ),
-                    ),
-                  ],
+                child: _PopIn(
+                  show: !routing && selected == null,
+                  child: _MapButton(
+                    icon: Icons.my_location_rounded,
+                    tooltip: 'Vị trí của tôi',
+                    busy: locating,
+                    onTap: _goToMyLocation,
+                  ),
                 ),
               ),
 
@@ -660,15 +675,17 @@ class _PlacePreviewCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: context.text.titleMedium,
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
+                            PlaceRatingLine(place: place),
+                            const SizedBox(height: 4),
                             PlaceMetaLine(place: place),
                             if (place.address != null) ...[
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 4),
                               PlaceAddressLine(address: place.address!),
                             ],
-                            if (place.displayPrice != null) ...[
-                              const SizedBox(height: 6),
-                              PlacePriceLine(price: place.displayPrice!),
+                            if (PlaceOpenStatusLine.hasStatus(place)) ...[
+                              const SizedBox(height: 4),
+                              PlaceOpenStatusLine(place: place),
                             ],
                           ],
                         ),
@@ -708,6 +725,43 @@ class _PlacePreviewCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Nút viên thuốc "Tìm kiếm khu vực này" / "Bỏ lọc khu vực" giữa đầu bản đồ.
+class _SearchAreaButton extends StatelessWidget {
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SearchAreaButton({required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final color = active ? colors.textPrimary : context.scheme.primary;
+    return Material(
+      color: colors.card,
+      shape: const StadiumBorder(),
+      elevation: 3,
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(active ? Icons.close_rounded : Icons.search_rounded, size: 18, color: color),
+              const SizedBox(width: 6),
+              Text(
+                active ? 'Bỏ lọc khu vực' : 'Tìm kiếm khu vực này',
+                style: context.text.labelLarge!.copyWith(color: color, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
         ),
       ),
     );

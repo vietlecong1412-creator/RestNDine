@@ -102,6 +102,31 @@ class PlaceModel {
   final String? website;
   final String? ownerId;
   final String? aiSummaryCache;
+
+  /// Ảnh minh hoạ backend chọn theo loại/tên (vd. "/images/fallback/pho-bun-2.jpg").
+  final String? fallbackImage;
+
+  // ── Dữ liệu kiểu Google Maps (G6) ──
+  /// Ảnh nhỏ (=w320) cho thẻ danh sách.
+  final String? thumbUrl;
+
+  /// Điểm gộp Google + app (1 chữ số thập phân) và tổng số đánh giá; null khi chưa có.
+  final double? rating;
+  final int? totalReviews;
+
+  /// Loại hiển thị trên Google ("Nhà hàng Phương Tây", "Quán cà phê"...).
+  final String? googleCategory;
+
+  /// 0 chưa rõ, 1 đang hoạt động, 2 tạm đóng cửa, 3 đóng cửa vĩnh viễn.
+  final int businessStatus;
+
+  /// "100.000 ₫–200.000 ₫/người"; mức 1–4 (bộ lọc hiện $ … $$$$).
+  final String? priceText;
+  final int? priceLevel;
+
+  /// Trạng thái mở cửa server tính lúc tải ("Đang mở cửa · Đóng cửa lúc 22:00").
+  final bool? openNow;
+  final String? openStatus;
   final List<CategoryModel> categories;
   final List<PlaceImageModel> images;
   final List<PlaceCommentModel> comments;
@@ -124,6 +149,16 @@ class PlaceModel {
     this.website,
     this.ownerId,
     this.aiSummaryCache,
+    this.fallbackImage,
+    this.thumbUrl,
+    this.rating,
+    this.totalReviews,
+    this.googleCategory,
+    this.businessStatus = 0,
+    this.priceText,
+    this.priceLevel,
+    this.openNow,
+    this.openStatus,
     required this.categories,
     this.images = const [],
     this.comments = const [],
@@ -133,6 +168,7 @@ class PlaceModel {
 
   /// Mức giá đáng hiển thị; "Liên hệ" (gần như mọi địa điểm cào về đều vậy) coi như chưa có giá.
   String? get displayPrice {
+    if (priceText != null) return priceText;
     final p = priceRange?.trim();
     if (p == null || p.isEmpty || foldVietnamese(p).startsWith('lien he')) return null;
     return p;
@@ -186,6 +222,27 @@ class PlaceModel {
   String? get _phone => phoneNumber?.trim();
   bool get hasPhone => _phone != null && _phone!.isNotEmpty;
 
+  /// Giá gọn kiểu Google Maps: "100.000 ₫–300.000 ₫/người" -> "100–300 N ₫/người".
+  String? get shortPrice {
+    final text = displayPrice;
+    if (text == null) return null;
+    final m = RegExp(r'^(Trên |Dưới )?([\d.]+) ₫(?:–([\d.]+) ₫)?(/\S+)?$').firstMatch(text);
+    if (m == null) return text;
+    String k(String v) {
+      final n = int.tryParse(v.replaceAll('.', '')) ?? 0;
+      return n >= 1000 ? formatThousands((n / 1000).round()) : '$n';
+    }
+
+    final unit = m.group(4) ?? '';
+    if (m.group(3) != null) return '${k(m.group(2)!)}–${k(m.group(3)!)} N ₫$unit';
+    return '${m.group(1) == 'Dưới ' ? 'Dưới' : 'Từ'} ${k(m.group(2)!)} N ₫$unit';
+  }
+
+  bool get temporarilyClosed => businessStatus == 2;
+
+  /// Loại hiển thị: loại Google nếu có, không thì danh mục RestNDine.
+  String get typeLabel => googleCategory ?? categoryLabel;
+
   /// "Nhà hàng · Cafe" — tối đa hai danh mục.
   String get categoryLabel {
     final names = categories.map((c) => c.name).where((n) => n.isNotEmpty).take(2).toList();
@@ -213,10 +270,11 @@ class PlaceModel {
     return items.every((s) => s.length <= 40) ? items : const [];
   }
 
-  int get reviewCount => comments.length;
+  /// Tổng số đánh giá (Google + app) do server tính; server cũ thì đếm bình luận đã tải.
+  int get reviewCount => totalReviews ?? comments.length;
 
-  double get averageRating =>
-      comments.isEmpty ? 0 : comments.fold<int>(0, (sum, c) => sum + c.rating) / comments.length;
+  double get averageRating => rating ??
+      (comments.isEmpty ? 0 : comments.fold<int>(0, (sum, c) => sum + c.rating) / comments.length);
 
   /// Số đánh giá theo từng mức sao, chỉ số 0 ứng với 1 sao.
   List<int> get ratingDistribution {
@@ -229,7 +287,8 @@ class PlaceModel {
 
   // Các chuỗi đã bỏ dấu để tìm kiếm tại máy, tính một lần
   late final String _searchName = foldVietnamese(name);
-  late final String _searchCategories = foldVietnamese(categories.map((c) => c.name).join(' '));
+  late final String _searchCategories =
+      foldVietnamese([googleCategory, ...categories.map((c) => c.name)].whereType<String>().join(' '));
 
   /// Gần như mọi địa chỉ đều có "Thành phố …", nên bỏ cụm này để gõ "pho" không khớp cả nghìn nơi.
   late final String _searchDetails = foldVietnamese(
@@ -262,15 +321,34 @@ class PlaceModel {
     return score;
   }
 
-  /// Số ảnh minh hoạ cho mỗi loại địa điểm.
-  static const fallbackVariants = 4;
+  /// Số ảnh của mỗi nhóm ảnh minh hoạ (giống Counts trong PlaceFallbackImage.cs).
+  static const fallbackGroups = {
+    'cafe-coc': 4, 'cafe': 4, 'tra-sua': 3,
+    'com': 4, 'pho-bun': 4, 'hai-san': 4, 'lau-nuong': 2, 'quan-nhau': 3,
+    'an-vat': 4, 'nhat-han': 4, 'au': 3, 'chay': 3,
+    'nha-nghi': 4, 'homestay': 3, 'khach-san': 3,
+  };
 
-  static String fallbackAssetFor(PlaceType type, int variant) => 'assets/fallback/${type.name}-$variant.jpg';
+  static Iterable<String> get allFallbackAssets => fallbackGroups.entries
+      .expand((e) => List.generate(e.value, (i) => 'assets/fallback/${e.key}-${i + 1}.jpg'));
 
-  /// Ảnh minh hoạ theo loại, dùng khi không có ảnh hoặc link đã hết hạn. Đóng gói sẵn trong app
+  static const _restaurantPool = ['com', 'pho-bun', 'hai-san', 'an-vat'];
+  static final _fallbackName = RegExp(r'^[a-z-]+-\d+\.jpg$');
+
+  /// Ảnh minh hoạ khi không có ảnh hoặc link đã hết hạn. Đóng gói sẵn trong app
   /// (assets/fallback là bản sao của wwwroot/images/fallback) nên hiện ngay, không cần mạng.
-  /// Cùng quy tắc chọn ảnh với PlaceFallbackImage.cs ở backend.
-  String get fallbackAsset => fallbackAssetFor(type, id % fallbackVariants + 1);
+  /// Backend chọn sẵn theo loại Google + tên quán (fallbackImage); thiếu thì chọn theo loại chính
+  /// như nhánh mặc định của PlaceFallbackImage.cs.
+  String get fallbackAsset {
+    final name = fallbackImage?.split('/').last;
+    if (name != null && _fallbackName.hasMatch(name)) return 'assets/fallback/$name';
+    final group = switch (type) {
+      PlaceType.hotel => 'khach-san',
+      PlaceType.cafe => id % 2 == 0 ? 'cafe-coc' : 'cafe',
+      _ => _restaurantPool[id % _restaurantPool.length],
+    };
+    return 'assets/fallback/$group-${(id ~/ 7) % fallbackGroups[group]! + 1}.jpg';
+  }
 
   factory PlaceModel.fromJson(Map<String, dynamic> json) {
     String? str(String key) {
@@ -298,6 +376,16 @@ class PlaceModel {
       website: str('website'),
       ownerId: str('ownerId'),
       aiSummaryCache: str('aiSummaryCache'),
+      fallbackImage: str('fallbackImage'),
+      thumbUrl: AppConfig.resolveUrl(str('thumbUrl')),
+      rating: json['rating'] is num ? (json['rating'] as num).toDouble() : null,
+      totalReviews: json['reviewCount'] is int ? json['reviewCount'] as int : null,
+      googleCategory: str('googleCategory'),
+      businessStatus: json['businessStatus'] is int ? json['businessStatus'] as int : 0,
+      priceText: str('priceText'),
+      priceLevel: json['priceLevel'] is int ? json['priceLevel'] as int : null,
+      openNow: json['openNow'] is bool ? json['openNow'] as bool : null,
+      openStatus: str('openStatus'),
       categories: (json['categories'] as List<dynamic>?)
               ?.map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
               .toList() ??

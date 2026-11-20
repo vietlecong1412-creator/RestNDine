@@ -8,6 +8,10 @@ import '../../utils/launcher.dart';
 import '../../widgets/common.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/login_screen.dart';
+import '../owner/my_places_screen.dart';
+import '../owner/owner_inbox_screen.dart';
+import '../saved/saved_screen.dart';
+import '../../providers/place_provider.dart';
 
 /// Tab "Tài khoản": thông tin người dùng hoặc lời mời đăng nhập, thông tin ứng dụng.
 class ProfileScreen extends StatelessWidget {
@@ -29,9 +33,45 @@ class ProfileScreen extends StatelessWidget {
             const _GuestCard()
           else
             _ProfileCard(user: user),
+          if (user != null) ...[
+            const SizedBox(height: 24),
+            _MenuGroup(
+              title: 'Của bạn',
+              children: [
+                _MenuTile(
+                  icon: Icons.star_outline_rounded,
+                  title: 'Đã lưu',
+                  subtitle: _savedSubtitle(context.select<PlaceProvider, int>((p) => p.savedPlaces.length)),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SavedScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (user?.isOwner == true) ...[
-            const SizedBox(height: 12),
-            const _OwnerNote(),
+            const SizedBox(height: 24),
+            _MenuGroup(
+              title: 'Quản lý quán',
+              children: [
+                _MenuTile(
+                  icon: Icons.storefront_rounded,
+                  title: 'Quán của tôi',
+                  subtitle: 'Thêm, sửa quán, ảnh và banner quảng cáo',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MyPlacesScreen()),
+                  ),
+                ),
+                _MenuTile(
+                  icon: Icons.forum_outlined,
+                  title: 'Tin nhắn của khách',
+                  subtitle: 'Trả lời khách hỏi về quán của bạn',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OwnerInboxScreen()),
+                  ),
+                ),
+              ],
+            ),
           ],
           const SizedBox(height: 24),
           _MenuGroup(
@@ -46,9 +86,7 @@ class ProfileScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.public_rounded,
                 title: 'Mở trang web RestNDine',
-                subtitle: user?.isOwner == true
-                    ? 'Quản lý địa điểm, banner và tin nhắn'
-                    : 'Xem RestNDine trên trình duyệt',
+                subtitle: 'Xem RestNDine trên trình duyệt',
                 trailing: Icons.open_in_new_rounded,
                 onTap: () => Launcher.website(context, AppConfig.baseUrl),
               ),
@@ -70,6 +108,8 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+
+  static String _savedSubtitle(int n) => n == 0 ? 'Quán bạn bấm "Lưu" sẽ nằm ở đây' : '$n địa điểm';
 
   void _showAbout(BuildContext context) {
     showAboutDialog(
@@ -203,35 +243,6 @@ class _ProfileCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Pill(label: user.roleLabel, icon: roleIcon, color: roleColor, background: roleBg),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _OwnerNote extends StatelessWidget {
-  const _OwnerNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.successContainer,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lightbulb_outline_rounded, color: colors.success, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Quản lý địa điểm, mua banner quảng cáo và trả lời tin nhắn của khách trên trang web RestNDine.',
-              style: context.text.bodySmall!.copyWith(color: colors.textPrimary, height: 1.5),
             ),
           ),
         ],

@@ -8,7 +8,9 @@ import 'providers/auth_provider.dart';
 import 'providers/location_provider.dart';
 import 'providers/place_provider.dart';
 import 'providers/route_provider.dart';
+import 'screens/place_detail/place_detail_screen.dart';
 import 'screens/shell/main_shell.dart';
+import 'utils/deep_link.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +37,18 @@ class RestNDineApp extends StatelessWidget {
           final location = context.read<LocationProvider>();
           final places = PlaceProvider();
           location.addListener(() => places.setUserLocation(location.position));
+          // Đăng nhập / đăng xuất thì tải lại / xoá danh sách "Đã lưu"
+          final auth = context.read<AuthProvider>();
+          String? savedFor;
+          void syncSaved() {
+            if (auth.isRestoring) return;
+            final uid = auth.user?.id;
+            if (uid == savedFor) return;
+            savedFor = uid;
+            places.loadSaved(signedIn: uid != null);
+          }
+          auth.addListener(syncSaved);
+          syncSaved();
           return places;
         }),
         ChangeNotifierProvider(create: (_) => ShellController()),
@@ -61,7 +75,21 @@ class RestNDineApp extends StatelessWidget {
             child: child!,
           );
         },
-        home: const MainShell(),
+        // Link chia sẻ "<máy chủ>/?place=12" hoặc "/Place/Details/12" mở thẳng trang chi tiết.
+        // Lúc khởi động chỉ dựng MainShell rồi MainShell tự push trang chi tiết: dựng sẵn cả hai
+        // route thì Android không biết còn trang để quay lại, bấm Back là thoát app.
+        onGenerateInitialRoutes: (name) {
+          pendingLaunchPlaceId = placeIdFromLink(name);
+          return [MaterialPageRoute(builder: (_) => const MainShell())];
+        },
+        // App đang mở mà nhận link: Flutter push route theo tên
+        onGenerateRoute: (settings) {
+          if (settings.name == '/') return MaterialPageRoute(settings: settings, builder: (_) => const MainShell());
+          final id = placeIdFromLink(settings.name);
+          if (id == null) return null;
+          return MaterialPageRoute(settings: settings, builder: (_) => PlaceDetailScreen(placeId: id));
+        },
+        onUnknownRoute: (_) => MaterialPageRoute(builder: (_) => const MainShell()),
       ),
     );
   }

@@ -29,6 +29,16 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Link chia sẻ địa điểm của RestNDine (/?place=12, /Place/Details/12): hỏi mở bằng app.
+                 Host là máy chủ đang dùng (máy ảo: 10.0.2.2:5229, xem AppConfig.baseUrl);
+                 khi deploy thêm host thật vào đây -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http" android:host="10.0.2.2" android:port="5229" android:path="/"/>
+                <data android:scheme="http" android:host="10.0.2.2" android:port="5229" android:pathPrefix="/Place/Details/"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

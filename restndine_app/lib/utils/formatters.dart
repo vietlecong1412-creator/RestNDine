@@ -147,3 +147,14 @@ String formatDuration(double seconds) {
   final h = minutes ~/ 60, m = minutes % 60;
   return m == 0 ? '$h giờ' : '$h giờ $m phút';
 }
+
+/// 9736 -> "9.736" (dấu chấm ngăn hàng nghìn kiểu Việt Nam).
+String formatThousands(int n) {
+  final s = n.abs().toString();
+  final buf = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+    buf.write(s[i]);
+  }
+  return buf.toString();
+}

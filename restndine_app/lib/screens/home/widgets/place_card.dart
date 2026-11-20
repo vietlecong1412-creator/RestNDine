@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../config/app_theme.dart';
 import '../../../models/place_model.dart';
+import '../../../utils/formatters.dart';
 import '../../../widgets/common.dart';
 import '../../../widgets/location_widgets.dart';
 import '../../../widgets/place_image.dart';
@@ -62,15 +63,17 @@ class PlaceCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.titleMedium!.copyWith(fontSize: 17),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
+                  PlaceRatingLine(place: place),
+                  const SizedBox(height: 4),
                   PlaceMetaLine(place: place),
                   if (place.address != null) ...[
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     PlaceAddressLine(address: place.address!),
                   ],
-                  if (place.displayPrice != null) ...[
-                    const SizedBox(height: 8),
-                    PlacePriceLine(price: place.displayPrice!),
+                  if (PlaceOpenStatusLine.hasStatus(place)) ...[
+                    const SizedBox(height: 4),
+                    PlaceOpenStatusLine(place: place),
                   ],
                 ],
               ),
@@ -155,7 +158,64 @@ class FeaturedPlaceCard extends StatelessWidget {
   }
 }
 
-/// Dòng phụ: loại địa điểm (kèm hạng sao nếu là khách sạn).
+/// "4,5 ★★★★½ (1.311)" — điểm gộp Google + app.
+class PlaceRatingLine extends StatelessWidget {
+  final PlaceModel place;
+
+  const PlaceRatingLine({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = context.text.labelMedium!.copyWith(color: colors.textSecondary);
+    if (place.rating == null || place.reviewCount == 0) {
+      return Text('Chưa có đánh giá', style: style.copyWith(color: colors.textMuted));
+    }
+    return Row(
+      children: [
+        Text(formatRating(place.rating!), style: style.copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700)),
+        const SizedBox(width: 4),
+        RatingStars(rating: place.rating!, size: 14),
+        const SizedBox(width: 4),
+        Text('(${formatThousands(place.reviewCount)})', style: style),
+      ],
+    );
+  }
+}
+
+/// "Đang mở cửa · Đóng cửa lúc 22:00" với màu xanh / cam / đỏ như Google Maps.
+class PlaceOpenStatusLine extends StatelessWidget {
+  final PlaceModel place;
+
+  const PlaceOpenStatusLine({super.key, required this.place});
+
+  static bool hasStatus(PlaceModel p) => p.temporarilyClosed || (p.openStatus?.isNotEmpty ?? false);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final base = context.text.labelMedium!;
+    if (place.temporarilyClosed) {
+      return Text('Tạm thời đóng cửa', style: base.copyWith(color: colors.danger, fontWeight: FontWeight.w700));
+    }
+    final parts = place.openStatus!.split(' · ');
+    final head = parts.first;
+    final color = place.openNow == true
+        ? (head.startsWith('Sắp đóng') ? colors.warning : colors.success)
+        : colors.danger;
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: head, style: base.copyWith(color: color, fontWeight: FontWeight.w700)),
+        if (parts.length > 1)
+          TextSpan(text: ' · ${parts.skip(1).join(' · ')}', style: base.copyWith(color: colors.textSecondary)),
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// Dòng phụ: loại địa điểm (kèm hạng sao nếu là khách sạn) và mức giá gọn.
 class PlaceMetaLine extends StatelessWidget {
   final PlaceModel place;
 
@@ -173,7 +233,12 @@ class PlaceMetaLine extends StatelessWidget {
         Icon(type.icon, size: 16, color: type.color(colors)),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(place.categoryLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          child: Text(
+            [place.typeLabel, place.shortPrice].whereType<String>().join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
         ),
         if (stars > 0) ...[
           Text('  ·  ', style: style.copyWith(color: colors.textMuted)),

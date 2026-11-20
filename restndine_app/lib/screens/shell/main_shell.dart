@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/location_provider.dart';
+import '../../utils/deep_link.dart';
+import '../place_detail/place_detail_screen.dart';
 import '../../providers/place_provider.dart';
 import '../../widgets/place_image.dart';
 import '../home/explore_screen.dart';
@@ -51,6 +53,12 @@ class _MainShellState extends State<MainShell> {
       context.read<LocationProvider>().startup();
       // Giải mã sẵn ảnh minh hoạ để thẻ địa điểm đầu tiên cũng có ảnh ngay khi chạm
       PlaceImage.precacheFallbacks(context);
+      // Mở app từ link chia sẻ địa điểm
+      final linkId = pendingLaunchPlaceId;
+      if (linkId != null) {
+        pendingLaunchPlaceId = null;
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailScreen(placeId: linkId)));
+      }
     });
   }
 
