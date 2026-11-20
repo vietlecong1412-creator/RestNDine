@@ -33,8 +33,8 @@
             <div class="card-glass p-0 overflow-hidden mb-4">
                 @{
                     var slides = new System.Collections.Generic.List<(string Url, int? ImageId)>();
-                    if (!string.IsNullOrEmpty(Model.ImageUrl)) slides.Add((Model.ImageUrl, null));
-                    foreach (var gi in Model.Images) slides.Add((gi.ImageUrl, gi.Id));
+                    if (!string.IsNullOrEmpty(Model.ImageUrl)) slides.Add((DACS.Helpers.ImageProxy.Wrap(Model.ImageUrl)!, null));
+                    foreach (var gi in Model.Images) slides.Add((DACS.Helpers.ImageProxy.Wrap(gi.ImageUrl)!, gi.Id));
                     // Không có ảnh thì dùng ảnh minh hoạ; ảnh nền xếp 2 lớp để link hết hạn vẫn còn ảnh minh hoạ bên dưới
                     var fallbackImage = DACS.Helpers.PlaceFallbackImage.Url(Model);
                     if (slides.Count == 0) slides.Add((fallbackImage, null));

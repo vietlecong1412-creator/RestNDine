@@ -262,15 +262,35 @@
                     </div>
                 </div>
 
-                @* Tầm giá inputs *@
-                <div class="price-input-container">
-                    <span class="price-input-label">💰 Tầm giá (nghìn đồng)</span>
-                    <div class="price-input-row">
-                        <input id="price-min-input" type="number" class="price-input-field" placeholder="Từ" min="0" step="10" />
-                        <span class="price-input-sep">—</span>
-                        <input id="price-max-input" type="number" class="price-input-field" placeholder="Đến" min="0" step="10" />
-                        <button id="price-input-reset" class="price-input-reset" title="Xóa bộ lọc giá">✕</button>
-                    </div>
+                @* Bộ lọc kiểu Google Maps *@
+                <div class="gm-filter-row" id="gm-filters">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <button type="button" class="gm-chip" id="f-saved" title="Chỉ hiện nơi bạn đã lưu">★ Đã lưu</button>
+                    }
+                    <button type="button" class="gm-chip" id="f-open">🕒 Đang mở cửa</button>
+                    <select class="gm-chip" id="f-rating" aria-label="Lọc theo đánh giá">
+                        <option value="0">⭐ Đánh giá</option>
+                        <option value="3.5">3,5+ ★</option>
+                        <option value="4">4,0+ ★</option>
+                        <option value="4.5">4,5+ ★</option>
+                    </select>
+                    <select class="gm-chip" id="f-price" aria-label="Lọc theo giá">
+                        <option value="">💰 Giá</option>
+                        <option value="1">$ · dưới 100k</option>
+                        <option value="2">$$ · 100k–300k</option>
+                        <option value="3">$$$ · 300k–500k</option>
+                        <option value="4">$$$$ · trên 500k</option>
+                    </select>
+                    <select class="gm-chip" id="f-amenity" aria-label="Lọc theo tiện ích">
+                        <option value="">✨ Tiện ích</option>
+                    </select>
+                    <select class="gm-chip" id="f-sort" aria-label="Sắp xếp">
+                        <option value="relevance">↕ Liên quan</option>
+                        <option value="rating">Đánh giá cao nhất</option>
+                        <option value="reviews">Nhiều đánh giá nhất</option>
+                        <option value="distance">Gần nhất</option>
+                    </select>
                 </div>
 
                 @* Vị trí *@
@@ -304,68 +324,7 @@
                 </button>
             </div>
             
-            <div class="sidebar-detail-body">
-                <div class="detail-image-container" id="detail-image-container">
-                    <img id="detail-img" src="" alt="Place Image" />
-                    <div class="detail-gradient-overlay"></div>
-                </div>
-                
-                <div class="detail-content-wrap">
-                    <h2 class="detail-name" id="detail-name">Tên địa điểm</h2>
-                    
-                    <div class="detail-quick-meta">
-                        <span class="detail-price-badge" id="detail-price">💰 50k - 100k</span>
-                        <span class="detail-distance-badge" id="detail-distance" style="display:none;">🚶 0.0 km</span>
-                    </div>
-
-                    @* Hotel specific meta *@
-                    <div class="detail-hotel-meta" id="detail-hotel-meta" style="display:none; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                        <span class="detail-star-badge" id="detail-stars" style="color: #eab308; font-weight: bold; font-size: 0.9rem;">⭐⭐⭐⭐⭐</span>
-                        <div class="detail-amenities" id="detail-amenities" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.15rem;">
-                            <!-- filled by JS -->
-                        </div>
-                    </div>
-
-                    <div class="detail-action-buttons">
-                        <button id="btn-directions" class="btn-action-primary">
-                            <span>🧭</span> Chỉ đường
-                        </button>
-                        <a id="btn-call" href="tel:" class="btn-action-outline">
-                            <span>📞</span> Gọi điện
-                        </a>
-                        <a id="btn-full-details" href="" class="btn-action-outline">
-                            <span>📝</span> Chi tiết & Bình luận
-                        </a>
-                    </div>
-
-                    <hr class="detail-divider" />
-
-                    <div class="detail-info-list">
-                        <div class="detail-info-item">
-                            <span class="info-icon">📍</span>
-                            <div class="info-text">
-                                <span class="info-val" id="detail-address">Địa chỉ</span>
-                                <button class="btn-copy-address" id="btn-copy-address" title="Sao chép địa chỉ">📋 Sao chép</button>
-                            </div>
-                        </div>
-                        
-                        <div class="detail-info-item" id="detail-phone-item">
-                            <span class="info-icon">📞</span>
-                            <div class="info-text">
-                                <span class="info-val" id="detail-phone">Số điện thoại</span>
-                            </div>
-                        </div>
-
-                        <div class="detail-info-item">
-                            <span class="info-icon">ℹ️</span>
-                            <div class="info-text">
-                                <span class="info-label" id="detail-desc-label">Mô tả</span>
-                                <span class="info-val desc" id="detail-desc">Mô tả</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <div class="sidebar-detail-body pp-root" id="place-panel"></div>
         </div>
         
     </aside>
@@ -373,6 +332,7 @@
     @* ── Map ── *@
     <div class="map-container">
         <div id="map"></div>
+        <button type="button" class="gm-search-area" id="btn-search-area" style="display:none;">🔍 Tìm kiếm khu vực này</button>
         <div class="map-tip">💡 Click vào marker để xem thông tin quán</div>
         
         @* Custom Google Maps Style Theme Switcher *@
@@ -419,13 +379,25 @@
 @section Scripts {
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="~/css/place-panel.css" asp-append-version="true" />
+<script src="~/js/place-panel.js" asp-append-version="true"></script>
 <script>
 (function () {
     // ── Combined Data ──
     var allPlaces = @Html.Raw(Json.Serialize(Model.Places)) || [];
+    // Bỏ dấu tiếng Việt để tìm "pho" ra "Phở" (giống VnText.Fold ở backend)
+    function fold(text) {
+        return (text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    }
     allPlaces.forEach(function(x, i) {
         x._idx = i;
-        var slugs = x.categorySlugs || [];
+        x.categorySlugs = (x.categories || []).map(function(c) { return c.slug; });
+        // Giống PlaceModel.searchScore của app: tên / loại / địa chỉ + mô tả (bỏ cụm "thành phố")
+        function words(t) { return ' ' + fold(t).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+        x._nameFold = words(x.name);
+        x._catFold = words([x.googleCategory].concat((x.categories || []).map(function(c) { return c.name; })).join(' '));
+        x._detailFold = words([x.address, x.description].join(' ')).replace(/ thanh pho /g, ' ');
+        var slugs = x.categorySlugs;
         x.isHotel      = slugs.includes('hotel');
         x.isRestaurant = slugs.includes('restaurant');
         x.isCafe       = slugs.includes('cafe');
@@ -536,8 +508,10 @@
     var userMarker      = null;
     var userAccuracyCircle = null;
     var activeCategoryFilters = new Set(); // empty = all
-    var priceSliderMin = 0; // 0 = no lower bound
-    var priceSliderMax = 0; // 0 = no upper bound
+    var fOpen = false, fRating = 0, fPrice = 0, fSort = 'relevance';
+    var fAmenityIds = null;   // Set id nơi có tiện ích đang chọn (null = không lọc)
+    var fSaved = false, savedIds = new Set();   // "Đã lưu": id các nơi người dùng đã lưu
+    var areaBounds = null;    // "Tìm kiếm khu vực này"
     var descTerms = []; // tokenized description search
 
     var STOP_WORDS = new Set([
@@ -575,32 +549,52 @@
         return km < 1 ? Math.round(km*1000)+' m' : km.toFixed(1)+' km';
     }
 
-    // ── Price filter logic ──
-    function extractPriceNums(str) {
-        if (!str) return null;
-        var cleanStr = str.replace(/\./g, '');
-        var nums = cleanStr.match(/\d+/g);
-        if (!nums || nums.length === 0) return null;
-        var arr = nums.map(function(numStr) {
-            var val = Number(numStr);
-            if (str.toLowerCase().includes('k') && val < 1000) val = val * 1000;
-            if ((str.toLowerCase().includes('triệu') || str.toLowerCase().includes('tr')) && val < 1000) val = val * 1000000;
-            return val;
-        });
-        return { min: Math.min.apply(null, arr), max: Math.max.apply(null, arr) };
-    }
+    // ── Lọc giá theo mức $ (PriceLevel tính ở backend từ PriceMin/PriceMax) ──
     function matchPrice(r) {
-        if (priceSliderMin <= 0 && priceSliderMax <= 0) return true;
-        var p = extractPriceNums(r.priceRange);
-        if (!p) return true;
-        var hi = priceSliderMax > 0 ? priceSliderMax : Infinity;
-        return p.min <= hi && p.max >= priceSliderMin;
+        return !fPrice || r.priceLevel === fPrice;
     }
 
-    // ── Ảnh minh hoạ theo loại địa điểm (cùng quy tắc với PlaceFallbackImage.cs) ──
+    // ── Điểm sao: "4,5" + ★★★★½ ──
+    function starsHtml(rating) {
+        var html = '';
+        for (var k = 1; k <= 5; k++) {
+            var cls = rating >= k - 0.25 ? 'full' : (rating >= k - 0.75 ? 'half' : 'empty');
+            html += '<span class="gm-star ' + cls + '">★</span>';
+        }
+        return html;
+    }
+    function ratingHtml(r) {
+        if (!r.rating) return '<span class="gm-no-rating">Chưa có đánh giá</span>';
+        return '<span class="gm-rating-num">' + r.rating.toFixed(1).replace('.', ',') + '</span>' +
+               '<span class="gm-stars">' + starsHtml(r.rating) + '</span>' +
+               '<span class="gm-rating-count">(' + (r.reviewCount || 0).toLocaleString('vi-VN') + ')</span>';
+    }
+    function openStatusHtml(r) {
+        if (r.businessStatus === 2) return '<span class="gm-open closed">Tạm thời đóng cửa</span>';
+        if (!r.openStatus) return '';
+        var parts = r.openStatus.split(' · ');
+        var cls = r.openNow ? (parts[0].indexOf('Sắp đóng') === 0 ? 'soon' : 'open') : 'closed';
+        return '<span class="gm-open ' + cls + '">' + escapeHtml(parts[0]) + '</span>' +
+               (parts[1] ? '<span class="gm-open-next"> · ' + escapeHtml(parts.slice(1).join(' · ')) + '</span>' : '');
+    }
+    // "100.000 ₫–300.000 ₫/người" -> "100–300 N ₫/người" (gọn như Google Maps)
+    function shortPrice(text) {
+        if (!text) return '';
+        var m = text.match(/^(Trên |Dưới )?([\d.]+) ₫(?:–([\d.]+) ₫)?(\/\S+)?$/);
+        if (!m) return text;
+        function k(v) { var n = parseInt(v.replace(/\./g, ''), 10); return n >= 1000 ? Math.round(n / 1000).toLocaleString('vi-VN') : String(n); }
+        var unit = m[4] || '';
+        if (m[3]) return k(m[2]) + '–' + k(m[3]) + ' N ₫' + unit;
+        return (m[1] === 'Dưới ' ? 'Dưới ' : 'Từ ') + k(m[2]) + ' N ₫' + unit;
+    }
+    function typeLabel(r) {
+        if (r.googleCategory) return r.googleCategory;
+        return r.isHotel ? 'Khách sạn' : (r.isCafe && !r.isRestaurant ? 'Quán cà phê' : 'Nhà hàng');
+    }
+
+    // ── Ảnh minh hoạ theo loại/tên địa điểm, backend chọn sẵn (PlaceFallbackImage.cs) ──
     function placeFallback(r) {
-        var type = r.isHotel ? 'hotel' : (r.isCafe ? 'cafe' : 'restaurant');
-        return '/images/fallback/' + type + '-' + (r.id % 4 + 1) + '.jpg';
+        return r.fallbackImage || '/images/fallback/com-1.jpg';
     }
 
     // ── Escape dữ liệu do người dùng nhập trước khi ghép vào HTML ──
@@ -617,7 +611,8 @@
     // ── Build popup HTML ──
     function buildPopup(r) {
         var desc  = r.description ? '<div class="popup-desc">'+escapeHtml(r.description)+'</div>' : '';
-        var price = r.priceRange  ? '<div class="popup-price">💰 '+escapeHtml(r.priceRange)+'</div>' : '';
+        var price = (r.priceText || r.priceRange) ? '<div class="popup-price">💰 '+escapeHtml(r.priceText || r.priceRange)+'</div>' : '';
+        var rating = '<div class="gm-card-rating">' + ratingHtml(r) + '</div>';
         var distHtml = '';
         if (userLatLng && r.latitude && r.longitude) {
             distHtml = '<div class="popup-dist">🚶 '+
@@ -639,41 +634,31 @@
         
         return '<div class="popup-card">'+
                '<div class="popup-type" style="font-size: 0.7rem; font-weight: 700; ' + typeStyle + '; margin-bottom: 2px;">' + typeLabel + '</div>'+
-               '<div class="popup-name">'+escapeHtml(r.name)+'</div>'+
+               '<div class="popup-name">'+escapeHtml(r.name)+'</div>'+ rating +
                '<div class="popup-addr">📍 '+(escapeHtml(r.address)||'Chưa có địa chỉ')+'</div>'+
                price+distHtml+desc+
                '<button class="btn-popup-more mt-2 w-100" onclick="window.triggerDetailView(' + allPlaces.indexOf(r) + ')">Xem chi tiết ở sidebar</button>'+
                '</div>';
     }
 
-    // ── Build sidebar card HTML ──
+    // ── Build sidebar card HTML (kiểu Google Maps) ──
     function buildCard(r, i) {
-        var priceTag  = r.priceRange ? '<span class="card-price-tag">'+escapeHtml(r.priceRange)+'</span>' : '';
         var distBadge = '';
         if (userLatLng && r.latitude && r.longitude) {
-            distBadge = '<span class="card-dist-badge">🚶 '+
-                formatDistance(calcDistance(userLatLng.lat,userLatLng.lng,r.latitude,r.longitude))+
-                '</span>';
+            distBadge = ' · ' + formatDistance(calcDistance(userLatLng.lat,userLatLng.lng,r.latitude,r.longitude));
         }
-        
-        var typeBadge = '';
-        var badgeStyle = 'color:white;padding:3px 8px;border-radius:4px;font-size:0.65rem;font-weight:bold;margin-right:4px;white-space:nowrap;';
-        if (r.isHotel)      typeBadge += '<span class="badge" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);' + badgeStyle + '">🏨 Khách sạn</span>';
-        if (r.isRestaurant) typeBadge += '<span class="badge" style="background:linear-gradient(135deg,#ef4444,#dc2626);' + badgeStyle + '">🍴 Nhà hàng</span>';
-        if (r.isCafe)       typeBadge += '<span class="badge" style="background:linear-gradient(135deg,#854d0e,#a16207);' + badgeStyle + '">☕ Quán Cafe</span>';
-        
         var fallbackImg = placeFallback(r);
-
-        return '<div class="restaurant-item" id="item-'+i+'" data-idx="'+i+'">'+
-               '<div class="restaurant-item-img">'+
-               '    <img src="'+ escapeHtml(r.imageUrl || fallbackImg) +'" data-fallback="'+ fallbackImg +'" alt="place thumb" />'+
-               '</div>'+
-               '<div class="restaurant-item-info">'+
+        var meta = escapeHtml(typeLabel(r)) + (r.priceText ? ' · ' + escapeHtml(shortPrice(r.priceText)) : '') + distBadge;
+        return '<div class="restaurant-item gm-card" id="item-'+i+'" data-idx="'+i+'">'+
+               '<div class="gm-card-info">'+
                '    <div class="restaurant-item-name">'+escapeHtml(r.name)+'</div>'+
-               '    <div class="restaurant-item-meta">'+
-               '        ' + typeBadge + priceTag + distBadge +
-               '    </div>'+
-               '    <div class="restaurant-item-addr">📍 '+(escapeHtml(r.address)||'—')+'</div>'+
+               '    <div class="gm-card-rating">'+ratingHtml(r)+'</div>'+
+               '    <div class="gm-card-meta">'+meta+'</div>'+
+               '    <div class="gm-card-addr">'+(escapeHtml(r.address)||'—')+'</div>'+
+               '    <div class="gm-card-hours">'+openStatusHtml(r)+'</div>'+
+               '</div>'+
+               '<div class="gm-card-img">'+
+               '    <img loading="lazy" src="'+ escapeHtml(r.thumbUrl || r.imageUrl || fallbackImg) +'" data-fallback="'+ fallbackImg +'" alt="" />'+
                '</div></div>';
     }
 
@@ -728,108 +713,25 @@
             }, 300);
         }
         
-        // Populate detail panel elements
-        document.getElementById('detail-name').textContent = r.name;
-        document.getElementById('detail-address').textContent = r.address || 'Chưa có địa chỉ';
-        document.getElementById('detail-price').textContent = r.priceRange ? '💰 ' + r.priceRange : '💰 Tầm giá chưa cập nhật';
-        
-        var descLabel = document.getElementById('detail-desc-label');
-        if (descLabel) {
-            descLabel.textContent = r.isHotel ? 'Mô tả khách sạn' : (r.isRestaurant ? 'Mô tả quán ăn' : 'Mô tả quán cafe');
-        }
-        document.getElementById('detail-desc').textContent = r.description || (r.isHotel ? 'Chưa có mô tả chi tiết cho khách sạn này.' : (r.isRestaurant ? 'Chưa có mô tả chi tiết cho quán ăn này.' : 'Chưa có mô tả chi tiết cho quán cafe này.'));
-        
-        var phoneVal = r.phoneNumber || 'Không có';
-        document.getElementById('detail-phone').textContent = phoneVal;
-        var phoneItem = document.getElementById('detail-phone-item');
-        if (r.phoneNumber) {
-            phoneItem.style.display = 'flex';
-            document.getElementById('btn-call').href = 'tel:' + r.phoneNumber;
-            document.getElementById('btn-call').style.display = 'inline-flex';
-        } else {
-            phoneItem.style.display = 'none';
-            document.getElementById('btn-call').style.display = 'none';
-        }
-        
-        // Hotel Specific Meta
-        var hotelMeta = document.getElementById('detail-hotel-meta');
-        if (r.isHotel) {
-            hotelMeta.style.display = 'flex';
-            
-            // Star rating
-            var starsEl = document.getElementById('detail-stars');
-            var starsStr = '';
-            for (var s = 0; s < (r.starRating || 5); s++) {
-                starsStr += '⭐';
+        // Khung chi tiết kiểu Google Maps (wwwroot/js/place-panel.js)
+        var distText = (userLatLng && r.latitude && r.longitude)
+            ? formatDistance(calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude)) : null;
+        PlacePanel.open(r, {
+            container: document.getElementById('place-panel'),
+            isAuthenticated: @(User.Identity?.IsAuthenticated == true ? "true" : "false"),
+            fallback: placeFallback(r),
+            distanceText: distText,
+            onDirections: function() {
+                if (!userLatLng) {
+                    showToast('📍 Vui lòng bật định vị vị trí hiện tại để vẽ đường!', 'warning');
+                    locateUser();
+                    return;
+                }
+                drawRouteTo(r);
             }
-            starsEl.textContent = starsStr + ' (' + (r.starRating || 5) + ' sao)';
-            
-            // Amenities
-            var amenitiesEl = document.getElementById('detail-amenities');
-            amenitiesEl.innerHTML = '';
-            if (r.amenities) {
-                var list = r.amenities.split(',').map(function(s) { return s.trim(); });
-                list.forEach(function(amen) {
-                    if (!amen) return;
-                    var icon = '✨';
-                    var lower = amen.toLowerCase();
-                    if (lower.includes('wifi')) icon = '📶';
-                    else if (lower.includes('hồ bơi') || lower.includes('bể bơi')) icon = '🏊';
-                    else if (lower.includes('bar') || lower.includes('quầy')) icon = '🍸';
-                    else if (lower.includes('spa') || lower.includes('massage')) icon = '🧖';
-                    else if (lower.includes('gym') || lower.includes('phòng tập')) icon = '🏋️';
-                    else if (lower.includes('sáng') || lower.includes('buffet')) icon = '🍳';
-                    else if (lower.includes('sông') || lower.includes('cận')) icon = '🌊';
-                    
-                    amenitiesEl.innerHTML += '<span class="amenity-tag" style="background: rgba(37, 99, 235, 0.08); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.15); border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">' + icon + ' ' + escapeHtml(amen) + '</span>';
-                });
-            }
-        } else {
-            hotelMeta.style.display = 'none';
-        }
-        
-        // Image
-        var detailImg = document.getElementById('detail-img');
-        var fallbackImg = placeFallback(r);
-        delete detailImg.dataset.fallbackDone;
-        detailImg.dataset.fallback = fallbackImg;
-        detailImg.src = r.imageUrl || fallbackImg;
+        });
+        if (history.replaceState) history.replaceState(null, '', '/?place=' + r.id);
 
-        // Distance badge
-        var distBadge = document.getElementById('detail-distance');
-        if (userLatLng && r.latitude && r.longitude) {
-            var d = calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude);
-            distBadge.textContent = '🚶 ' + formatDistance(d) + ' từ vị trí của bạn';
-            distBadge.style.display = 'inline-block';
-        } else {
-            distBadge.style.display = 'none';
-        }
-        
-        // Full details page button
-        document.getElementById('btn-full-details').href = '/Place/Details/' + r.id;
-        
-        // Copy address button
-        var copyBtn = document.getElementById('btn-copy-address');
-        copyBtn.onclick = function(e) {
-            e.stopPropagation();
-            navigator.clipboard.writeText(r.address || '').then(function() {
-                showToast('📋 Đã sao chép địa chỉ địa điểm!', 'success');
-            }).catch(function() {
-                showToast('Không thể sao chép địa chỉ.', 'error');
-            });
-        };
-        
-        // Directions Button Click Handler
-        var directionsBtn = document.getElementById('btn-directions');
-        directionsBtn.onclick = function() {
-            if (!userLatLng) {
-                showToast('📍 Vui lòng bật định vị vị trí hiện tại để vẽ đường!', 'warning');
-                locateUser();
-                return;
-            }
-            drawRouteTo(r);
-        };
-        
         // Transition views
         document.getElementById('sidebar-list-view').classList.remove('active');
         setTimeout(function() {
@@ -888,6 +790,8 @@
         }, 150);
         
         setActive(-1);
+        PlacePanel.close();
+        if (history.replaceState) history.replaceState(null, '', '/');
     });
 
     // ── Helper to start/stop Leaflet marker bounce animation ──
@@ -968,61 +872,71 @@
         return score;
     }
 
-    function applyFilters() {
-        var q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-        
-        // Show/hide clear search button
-        var clearBtn = document.getElementById('clear-search');
-        if (q.length > 0) {
-            clearBtn.style.display = 'block';
-        } else {
-            clearBtn.style.display = 'none';
+    // Điểm liên quan, cùng quy tắc với app (PlaceModel.searchScore): nguyên từ trong tên 5 > đầu từ trong tên 4
+    // > nằm giữa tên 3 > đầu từ trong loại 2 > đầu từ trong địa chỉ/mô tả 1; một từ không khớp đâu cả = 0 (loại)
+    function searchScore(r, terms) {
+        if (!terms.length) return 1;
+        var score = 0;
+        for (var i = 0; i < terms.length; i++) {
+            var t = terms[i];
+            if (r._nameFold.indexOf(' ' + t + ' ') >= 0) score += 5;
+            else if (r._nameFold.indexOf(' ' + t) >= 0) score += 4;
+            else if (r._nameFold.indexOf(t) >= 0) score += 3;
+            else if (r._catFold.indexOf(' ' + t) >= 0) score += 2;
+            else if (r._detailFold.indexOf(' ' + t) >= 0) score += 1;
+            else return 0;
         }
+        if (terms.length > 1 && r._nameFold.indexOf(terms.join(' ')) >= 0) score += 2;
+        return score;
+    }
 
-        // 1. Filter: category + text + price + description score
+    function applyFilters() {
+        var qRaw = (document.getElementById('search-input').value || '').trim();
+        document.getElementById('clear-search').style.display = qRaw ? 'block' : 'none';
+        var terms = fold(qRaw).split(/[^a-z0-9]+/).filter(Boolean);
+
         var scored = [];
         allPlaces.forEach(function(r, i) {
+            // Chip loại: chọn nhiều thì lấy nơi thuộc BẤT KỲ loại nào (OR)
             var catOk = activeCategoryFilters.size === 0 ||
-                        (activeCategoryFilters.has('restaurant') ? r.isRestaurant : true) &&
-                        (activeCategoryFilters.has('cafe')       ? r.isCafe       : true) &&
-                        (activeCategoryFilters.has('hotel')      ? r.isHotel      : true);
-
-            var textOk = !q ||
-                (r.name    && r.name.toLowerCase().includes(q)) ||
-                (r.address && r.address.toLowerCase().includes(q));
-
-            var priceOk = matchPrice(r);
-
+                        (activeCategoryFilters.has('restaurant') && r.isRestaurant) ||
+                        (activeCategoryFilters.has('cafe') && r.isCafe) ||
+                        (activeCategoryFilters.has('hotel') && r.isHotel);
+            var textScore = searchScore(r, terms);
+            var textOk = textScore > 0;
             var descScore = descTerms.length > 0 ? scorePlace(r, descTerms) : 1;
-            var descOk = descTerms.length === 0 || descScore > 0;
-
-            var pass = catOk && textOk && priceOk && descOk;
+            var pass = catOk && textOk && matchPrice(r) && (descTerms.length === 0 || descScore > 0) &&
+                       (!fOpen || r.openNow === true) &&
+                       (!fRating || (r.rating || 0) >= fRating) &&
+                       (!fAmenityIds || fAmenityIds.has(r.id)) &&
+                       (!fSaved || savedIds.has(r.id)) &&
+                       (!areaBounds || areaBounds.contains([r.latitude, r.longitude]));
             if (markers[i]) {
                 if (pass) {
                     if (!markerClusterGroup.hasLayer(markers[i])) markerClusterGroup.addLayer(markers[i]);
-                } else {
-                    if (markerClusterGroup.hasLayer(markers[i])) markerClusterGroup.removeLayer(markers[i]);
+                } else if (markerClusterGroup.hasLayer(markers[i])) {
+                    markerClusterGroup.removeLayer(markers[i]);
                 }
             }
-            if (pass) scored.push({ r: r, score: descScore });
+            if (pass) scored.push({ r: r, i: i, score: terms.length ? textScore : descScore });
         });
 
-        // 2. Sort: desc search → by relevance score; location known → by distance; else default
-        var filtered;
-        if (descTerms.length > 0) {
-            scored.sort(function(a, b) { return b.score - a.score; });
-            filtered = scored.map(function(x) { return x.r; });
-        } else if (userLatLng) {
-            filtered = scored.map(function(x) { return x.r; }).sort(function(a, b) {
-                var da = (a.latitude && a.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, a.latitude, a.longitude) : 9999;
-                var db = (b.latitude && b.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, b.latitude, b.longitude) : 9999;
-                return da - db;
-            });
-        } else {
-            filtered = scored.map(function(x) { return x.r; });
+        function dist(r) {
+            return (userLatLng && r.latitude) ? calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude) : 9999;
         }
+        var sorters = {
+            rating: function(a, b) { return (b.r.rating || 0) - (a.r.rating || 0) || (b.r.reviewCount - a.r.reviewCount); },
+            reviews: function(a, b) { return (b.r.reviewCount || 0) - (a.r.reviewCount || 0); },
+            distance: function(a, b) { return dist(a.r) - dist(b.r); }
+        };
+        if (fSort !== 'relevance') scored.sort(sorters[fSort]);
+        // Bằng điểm: gần hơn trước nếu biết vị trí, không thì giữ thứ tự server (giống app)
+        else if (terms.length || descTerms.length) scored.sort(function(a, b) {
+            return b.score - a.score || (userLatLng ? dist(a.r) - dist(b.r) : 0) || a.i - b.i;
+        });
+        else if (userLatLng) scored.sort(sorters.distance);
+        var filtered = scored.map(function(x) { return x.r; });
 
-        // 3. Update hint
         var hint = document.getElementById('desc-search-hint');
         if (descTerms.length > 0) {
             hint.style.display = '';
@@ -1030,7 +944,6 @@
         } else {
             hint.style.display = 'none';
         }
-
         render(filtered);
     }
 
@@ -1092,30 +1005,93 @@
         applyFilters();
     });
 
-    // ── Price input handlers ──
-    var priceMinEl  = document.getElementById('price-min-input');
-    var priceMaxEl  = document.getElementById('price-max-input');
-    var priceResetEl = document.getElementById('price-input-reset');
-    var priceDebounce = null;
-    function onPriceInput() {
-        clearTimeout(priceDebounce);
-        priceDebounce = setTimeout(function() {
-            priceSliderMin = (parseInt(priceMinEl.value, 10) || 0) * 1000;
-            priceSliderMax = (parseInt(priceMaxEl.value, 10) || 0) * 1000;
-            priceResetEl.style.display = (priceSliderMin > 0 || priceSliderMax > 0) ? '' : 'none';
-            applyFilters();
-        }, 350);
-    }
-    priceMinEl.addEventListener('input', onPriceInput);
-    priceMaxEl.addEventListener('input', onPriceInput);
-    priceResetEl.addEventListener('click', function() {
-        priceMinEl.value = '';
-        priceMaxEl.value = '';
-        priceSliderMin = 0;
-        priceSliderMax = 0;
-        priceResetEl.style.display = 'none';
+    // ── Bộ lọc kiểu Google Maps ──
+    var fOpenBtn = document.getElementById('f-open');
+    fOpenBtn.addEventListener('click', function() {
+        fOpen = !fOpen;
+        fOpenBtn.classList.toggle('active', fOpen);
         applyFilters();
     });
+    // "Đã lưu": tải danh sách id một lần, nút Lưu trong panel báo lại qua sự kiện pp:saved
+    var fSavedBtn = document.getElementById('f-saved');
+    if (fSavedBtn) {
+        fetch('/api/saved', { credentials: 'same-origin' })
+            .then(function(res) { return res.ok ? res.json() : { items: [] }; })
+            .then(function(d) {
+                savedIds = new Set((d.items || []).map(function(i) { return i.place.id; }));
+                if (fSaved) applyFilters();
+            })
+            .catch(function() {});
+        fSavedBtn.addEventListener('click', function() {
+            fSaved = !fSaved;
+            fSavedBtn.classList.toggle('active', fSaved);
+            applyFilters();
+        });
+        document.addEventListener('pp:saved', function(e) {
+            if (e.detail.saved) savedIds.add(e.detail.id); else savedIds.delete(e.detail.id);
+            if (fSaved) applyFilters();
+        });
+    }
+    function bindSelect(id, onChange) {
+        var el = document.getElementById(id);
+        el.addEventListener('change', function() {
+            el.classList.toggle('active', el.selectedIndex > 0);
+            onChange(el.value);
+        });
+        return el;
+    }
+    bindSelect('f-rating', function(v) { fRating = parseFloat(v) || 0; applyFilters(); });
+    bindSelect('f-price', function(v) { fPrice = parseInt(v, 10) || 0; applyFilters(); });
+    bindSelect('f-sort', function(v) {
+        if (v === 'distance' && !userLatLng) locateUser();
+        fSort = v;
+        applyFilters();
+    });
+    var amenityEl = bindSelect('f-amenity', function(v) {
+        if (!v) { fAmenityIds = null; applyFilters(); return; }
+        fetch('/api/places?amenities=' + encodeURIComponent(v))
+            .then(function(res) { return res.json(); })
+            .then(function(list) {
+                fAmenityIds = new Set(list.map(function(p) { return p.id; }));
+                applyFilters();
+            });
+    });
+    fetch('/api/places/amenities?top=30')
+        .then(function(res) { return res.json(); })
+        .then(function(items) {
+            items.forEach(function(a) {
+                var o = document.createElement('option');
+                o.value = a.label;
+                o.textContent = a.label + ' (' + a.count + ')';
+                amenityEl.appendChild(o);
+            });
+        })
+        .catch(function() { amenityEl.style.display = 'none'; });
+
+    // ── "Tìm kiếm khu vực này" sau khi kéo / zoom bản đồ ──
+    var searchAreaBtn = document.getElementById('btn-search-area');
+    var ignoreMove = true;
+    map.on('movestart', function() { if (!ignoreMove && !areaBounds) searchAreaBtn.style.display = ''; });
+    setTimeout(function() { ignoreMove = false; }, 1500);
+    searchAreaBtn.addEventListener('click', function() {
+        if (areaBounds) {
+            areaBounds = null;
+            searchAreaBtn.textContent = '🔍 Tìm kiếm khu vực này';
+            searchAreaBtn.style.display = 'none';
+        } else {
+            areaBounds = map.getBounds();
+            searchAreaBtn.textContent = '✕ Bỏ lọc khu vực';
+        }
+        applyFilters();
+    });
+
+    // ── Link chia sẻ /?place=<id> mở thẳng địa điểm ──
+    (function openFromUrl() {
+        var id = parseInt(new URLSearchParams(location.search).get('place'), 10);
+        if (!id) return;
+        var r = allPlaces.find(function(x) { return x.id === id; });
+        if (r) setTimeout(function() { showPlaceDetail(r, r._idx); map.setView([r.latitude, r.longitude], 17); }, 300);
+    })();
 
     // ── Description search input ──
     var descInput = document.getElementById('desc-search-input');
