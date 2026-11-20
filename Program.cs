@@ -15,17 +15,33 @@ Console.OutputEncoding = Encoding.UTF8;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Supabase pooler cắt các kết nối để rảnh, Npgsql lại lấy đúng kết nối đã chết đó cho request sau (lỗi 500).
-// Ping định kỳ + bỏ sớm kết nối rảnh để hạn chế, còn lọt thì EF tự thử lại trên kết nối mới.
-var dbConnection = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"));
-if (dbConnection.KeepAlive == 0) dbConnection.KeepAlive = 30;
-if (dbConnection.ConnectionIdleLifetime == 300) dbConnection.ConnectionIdleLifetime = 60;
+// Database:Provider = "SqlServer" → CSDL test trên máy (ConnectionStrings:LocalSqlServer, đặt trong appsettings.Development.json);
+// mặc định "Postgres" → Supabase (ConnectionStrings:DefaultConnection, trong User Secrets / biến môi trường).
+var dbProvider = builder.Configuration["Database:Provider"] ?? "Postgres";
+if (dbProvider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    var sqlServerConnection = builder.Configuration.GetConnectionString("LocalSqlServer");
+    if (string.IsNullOrWhiteSpace(sqlServerConnection))
+        throw new InvalidOperationException("Database:Provider = SqlServer nhưng thiếu ConnectionStrings:LocalSqlServer.");
 
-// Add services to the container.
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(dbConnection.ConnectionString, npgsql =>
-        // Có retry thì transaction tự mở phải chạy trong CreateExecutionStrategy().ExecuteAsync
-        npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
+    // Đăng ký dưới kiểu ApplicationDbContext để mọi chỗ inject (kể cả Identity) dùng chung, nhưng migration là của SqlServerDbContext
+    builder.Services.AddDbContext<ApplicationDbContext, SqlServerDbContext>(options =>
+        options.UseSqlServer(sqlServerConnection, sql =>
+            sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null)));
+}
+else
+{
+    // Supabase pooler cắt các kết nối để rảnh, Npgsql lại lấy đúng kết nối đã chết đó cho request sau (lỗi 500).
+    // Ping định kỳ + bỏ sớm kết nối rảnh để hạn chế, còn lọt thì EF tự thử lại trên kết nối mới.
+    var dbConnection = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"));
+    if (dbConnection.KeepAlive == 0) dbConnection.KeepAlive = 30;
+    if (dbConnection.ConnectionIdleLifetime == 300) dbConnection.ConnectionIdleLifetime = 60;
+
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseNpgsql(dbConnection.ConnectionString, npgsql =>
+            // Có retry thì transaction tự mở phải chạy trong CreateExecutionStrategy().ExecuteAsync
+            npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
+}
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
@@ -116,6 +132,13 @@ builder.Services.AddRazorPages();
 builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
 
+// Bộ đệm ảnh Google (/img): tải ảnh về App_Data/imgcache một lần
+builder.Services.AddHttpClient("img", c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) RestNDine-ImageCache/1.0");
+});
+
 builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
@@ -131,6 +154,7 @@ builder.Services.AddScoped<DACS.Services.VnPayService>();
 builder.Services.AddScoped<OtpService>();
 builder.Services.AddScoped<BannerPaymentService>();
 builder.Services.AddScoped<PlaceReviewService>();
+builder.Services.AddScoped<PlaceQueryService>();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
@@ -206,9 +230,16 @@ using (var scope = app.Services.CreateScope())
         app.Environment, app.Configuration, app.Logger);
 
     // Làm nóng cache để người mở trang chủ đầu tiên cũng không phải chờ truy vấn
+    // (lỗi/chậm lúc này không được làm sập app: yêu cầu đầu tiên sẽ tự tải lại)
     var placeRepository = services.GetRequiredService<IPlaceRepository>();
-    await placeRepository.GetApprovedForMapAsync();
-    await placeRepository.GetApprovedListAsync();
+    try
+    {
+        await placeRepository.GetApprovedListAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Làm nóng cache danh sách địa điểm thất bại, bỏ qua");
+    }
 }
 
 // Configure the HTTP request pipeline.
@@ -227,6 +258,17 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Ảnh tải từ Google Maps (hàng nghìn file, thêm sau khi build) nằm ngoài wwwroot nên MapStaticAssets không phục vụ được:
+// App_Data/media/places/<id>/... → /media/places/<id>/...
+var mediaRoot = Path.Combine(app.Environment.ContentRootPath, "App_Data", "media");
+Directory.CreateDirectory(mediaRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(mediaRoot),
+    RequestPath = "/media",
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public,max-age=2592000"
+});
 
 app.MapControllerRoute(
     name: "areas",

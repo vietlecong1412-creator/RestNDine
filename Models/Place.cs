@@ -59,6 +59,66 @@ namespace DACS.Models
         /// <summary>Thời điểm cache AI được tạo/cập nhật lần cuối.</summary>
         public DateTime? AiSummaryCacheUpdatedAt { get; set; }
 
+        // ── Dữ liệu lấy từ Google Maps ──
+        // Các cột *Json lưu chuỗi JSON (nvarchar(max) trên SQL Server).
+
+        [MaxLength(64)]
+        public string? GooglePlaceId { get; set; }
+
+        public double? GoogleRating { get; set; }
+
+        public int? GoogleReviewCount { get; set; }
+
+        /// <summary>Biểu đồ số đánh giá theo sao, vd. {"1":12,"2":5,"3":20,"4":80,"5":300}.</summary>
+        public string? GoogleRatingHistogramJson { get; set; }
+
+        [MaxLength(120)]
+        public string? GoogleCategory { get; set; }
+
+        public BusinessStatus BusinessStatus { get; set; } = BusinessStatus.Unknown;
+
+        public string? GoogleSummary { get; set; }
+
+        public string? GoogleReviewSummary { get; set; }
+
+        [MaxLength(80)]
+        public string? PlusCode { get; set; }
+
+        /// <summary>Nằm trong (vd. tên trung tâm thương mại).</summary>
+        [MaxLength(200)]
+        public string? LocatedIn { get; set; }
+
+        public int? PriceMin { get; set; }
+
+        public int? PriceMax { get; set; }
+
+        public PriceUnit PriceUnit { get; set; } = PriceUnit.None;
+
+        public int? PriceReportCount { get; set; }
+
+        public string? PriceDetailsJson { get; set; }
+
+        public string? HoursJson { get; set; }
+
+        public string? PopularTimesJson { get; set; }
+
+        public string? ReviewTopicsJson { get; set; }
+
+        public string? LinksJson { get; set; }
+
+        public string? HotelInfoJson { get; set; }
+
+        public DateTime? GoogleFetchedAt { get; set; }
+
+        /// <summary>Mức khớp khi nhận diện nơi trên Google (vd. "cid", "exact", "fuzzy").</summary>
+        [MaxLength(20)]
+        public string? GoogleMatch { get; set; }
+
+        // ── Phân tích AI ──
+        public string? AiAnalysisJson { get; set; }
+
+        public DateTime? AiAnalyzedAt { get; set; }
+
         // ── Owner ──
         public string? OwnerId { get; set; }
 
@@ -69,5 +129,7 @@ namespace DACS.Models
         public virtual ICollection<PlaceComment> Comments { get; set; } = new List<PlaceComment>();
 
         public virtual ICollection<PlaceImage> Images { get; set; } = new List<PlaceImage>();
+
+        public virtual ICollection<PlaceAttribute> Attributes { get; set; } = new List<PlaceAttribute>();
     }
 }

@@ -25,13 +25,16 @@ namespace DACS.Controllers
         private readonly IPlaceRepository _repo;
         private readonly PlaceReviewService _reviews;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly PlaceQueryService _query;
 
         public PlaceApiController(
             ApplicationDbContext context,
             IPlaceRepository repo,
             PlaceReviewService reviews,
-            UserManager<IdentityUser> userManager)
+            UserManager<IdentityUser> userManager,
+            PlaceQueryService query)
         {
+            _query = query;
             _context = context;
             _repo = repo;
             _reviews = reviews;
@@ -65,94 +68,178 @@ namespace DACS.Controllers
             return Ok(categories);
         }
 
-        // GET: /api/places?search=xxx&categoryIds=1&categoryIds=2
-        [HttpGet]
-        public async Task<IActionResult> GetPlaces([FromQuery] string? search, [FromQuery] int[]? categoryIds)
+        public class PlaceListQuery
         {
-            // Lọc trên danh sách đã cache trong RAM, không phải gọi Supabase mỗi lần tìm kiếm
-            IEnumerable<PlaceListItemDto> query = await _repo.GetApprovedListAsync();
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim().ToLower();
-                query = query.Where(p =>
-                    p.Name.ToLower().Contains(term) ||
-                    (p.Address != null && p.Address.ToLower().Contains(term)) ||
-                    (p.Description != null && p.Description.ToLower().Contains(term)));
-            }
-
-            if (categoryIds != null && categoryIds.Length > 0)
-            {
-                query = query.Where(p => p.Categories.Any(c => categoryIds.Contains(c.Id)));
-            }
-
-            return Ok(query.ToList());
+            public string? Search { get; set; }
+            /// <summary>Thuộc một trong các loại (OR).</summary>
+            public int[]? CategoryIds { get; set; }
+            public bool OpenNow { get; set; }
+            public double? MinRating { get; set; }
+            /// <summary>Mức giá 1–4 (OR): 1 &lt;100k, 2 100–300k, 3 300–500k, 4 ≥500k.</summary>
+            public int[]? PriceLevel { get; set; }
+            /// <summary>Phải có đủ các tiện ích (AND), vd. "Wi-Fi miễn phí".</summary>
+            public string[]? Amenities { get; set; }
+            /// <summary>relevance (mặc định) | rating | reviews | distance | name</summary>
+            public string? Sort { get; set; }
+            /// <summary>Vị trí người dùng, để tính khoảng cách.</summary>
+            public double? Lat { get; set; }
+            public double? Lng { get; set; }
+            public double? RadiusKm { get; set; }
+            /// <summary>Khung bản đồ ("Tìm kiếm khu vực này").</summary>
+            public double? MinLat { get; set; }
+            public double? MaxLat { get; set; }
+            public double? MinLng { get; set; }
+            public double? MaxLng { get; set; }
+            public int? Limit { get; set; }
+            /// <summary>Giả lập thời điểm (UTC) để kiểm thử trạng thái mở cửa.</summary>
+            public DateTime? Now { get; set; }
         }
 
-        // GET: /api/places/5
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetPlace(int id)
+        // GET: /api/places?search=pho&categoryIds=1&openNow=true&minRating=4&priceLevel=1&amenities=Wi-Fi%20miễn%20phí&sort=distance&lat=..&lng=..
+        [HttpGet]
+        public async Task<IActionResult> GetPlaces([FromQuery] PlaceListQuery q)
         {
-            var place = await _context.Places
-                .AsNoTracking()
-                .Include(p => p.Categories)
-                .Include(p => p.Images)
-                .Include(p => p.Comments)
-                    .ThenInclude(c => c.User)
-                .FirstOrDefaultAsync(p => p.Id == id);
+            // Lọc trên danh sách đã cache trong RAM, không phải truy vấn DB mỗi lần tìm kiếm
+            IEnumerable<PlaceListItemDto> query = await _repo.GetApprovedListAsync();
 
-            if (place == null || !PlaceAccess.CanView(place, await GetCurrentUserAsync()))
+            if (!string.IsNullOrWhiteSpace(q.Search))
+            {
+                var terms = VnText.Fold(q.Search).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                // Nơi khớp tên/loại xếp trước nơi chỉ khớp địa chỉ/mô tả ("pho" không để "Thành phố" lấn át "Phở")
+                query = query.Where(p => terms.All(t => p.SearchText.Contains(t)))
+                             .OrderByDescending(p => SearchScore(p, terms));
+            }
+            if (q.CategoryIds is { Length: > 0 })
+                query = query.Where(p => p.Categories.Any(c => q.CategoryIds.Contains(c.Id)));
+            if (q.MinRating is > 0)
+                query = query.Where(p => p.Rating >= q.MinRating);
+            if (q.PriceLevel is { Length: > 0 })
+                query = query.Where(p => p.PriceLevel.HasValue && q.PriceLevel.Contains(p.PriceLevel.Value));
+            if (q.Amenities is { Length: > 0 })
+                query = query.Where(p => q.Amenities.All(a => p.AmenityLabels.Contains(a)));
+            if (q.MinLat.HasValue && q.MaxLat.HasValue && q.MinLng.HasValue && q.MaxLng.HasValue)
+                query = query.Where(p => p.Latitude >= q.MinLat && p.Latitude <= q.MaxLat
+                                      && p.Longitude >= q.MinLng && p.Longitude <= q.MaxLng);
+
+            var utcNow = q.Now.HasValue ? DateTime.SpecifyKind(q.Now.Value, DateTimeKind.Utc) : DateTime.UtcNow;
+            var hasPos = q.Lat.HasValue && q.Lng.HasValue;
+            var list = new List<PlaceListItemDto>();
+            foreach (var src in query)
+            {
+                var p = src.ForResponse();
+                var status = OpeningHours.GetStatus(p.HoursJson, utcNow);
+                p.OpenNow = status?.IsOpen;
+                p.OpenStatus = status?.Text;
+                if (hasPos) p.DistanceKm = Math.Round(PlaceMath.DistanceKm(q.Lat!.Value, q.Lng!.Value, p.Latitude, p.Longitude), 2);
+
+                if (q.OpenNow && p.OpenNow != true) continue;
+                if (q.RadiusKm.HasValue && p.DistanceKm > q.RadiusKm) continue;
+                list.Add(p);
+            }
+
+            // Thứ tự gốc trong cache = banner trước, rồi hạng sao (giữ cho "relevance")
+            IEnumerable<PlaceListItemDto> sorted = (q.Sort ?? "relevance").ToLowerInvariant() switch
+            {
+                "rating" => list.OrderByDescending(p => p.Rating ?? 0).ThenByDescending(p => p.ReviewCount),
+                "reviews" => list.OrderByDescending(p => p.ReviewCount),
+                "distance" when hasPos => list.OrderBy(p => p.DistanceKm),
+                "name" => list.OrderBy(p => p.Name, StringComparer.Create(new System.Globalization.CultureInfo("vi-VN"), true)),
+                _ => list
+            };
+            if (q.Limit is > 0) sorted = sorted.Take(q.Limit.Value);
+
+            return Ok(sorted.ToList());
+        }
+
+        // GET: /api/places/5/nearby?radiusKm=1&limit=10&sameCategory=true — nơi lân cận, gần nhất trước
+        [HttpGet("{id:int}/nearby")]
+        public async Task<IActionResult> GetNearby(int id, [FromQuery] double radiusKm = 1, [FromQuery] int limit = 10,
+            [FromQuery] bool sameCategory = false, [FromQuery] DateTime? now = null)
+        {
+            var places = await _repo.GetApprovedListAsync();
+            var origin = places.FirstOrDefault(p => p.Id == id);
+            if (origin == null) return NotFound(new { success = false, message = "Không tìm thấy địa điểm." });
+
+            var categoryIds = origin.Categories.Select(c => c.Id).ToHashSet();
+            var utcNow = now.HasValue ? DateTime.SpecifyKind(now.Value, DateTimeKind.Utc) : DateTime.UtcNow;
+            radiusKm = Math.Clamp(radiusKm, 0.1, 20);
+
+            var result = places
+                .Where(p => p.Id != id && (!sameCategory || p.Categories.Any(c => categoryIds.Contains(c.Id))))
+                .Select(p => (p, d: PlaceMath.DistanceKm(origin.Latitude, origin.Longitude, p.Latitude, p.Longitude)))
+                .Where(x => x.d <= radiusKm)
+                .OrderBy(x => x.d)
+                .Take(Math.Clamp(limit, 1, 50))
+                .Select(x =>
+                {
+                    var p = x.p.ForResponse();
+                    var status = OpeningHours.GetStatus(p.HoursJson, utcNow);
+                    p.OpenNow = status?.IsOpen;
+                    p.OpenStatus = status?.Text;
+                    p.DistanceKm = Math.Round(x.d, 2);
+                    return p;
+                })
+                .ToList();
+            return Ok(result);
+        }
+
+        /// <summary>Mỗi từ: trùng nguyên từ trong tên/loại = 3, đầu từ = 2, chỉ có ở địa chỉ/mô tả = 0.</summary>
+        private static int SearchScore(PlaceListItemDto p, string[] terms)
+        {
+            var words = p.NameText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int score = 0;
+            foreach (var t in terms)
+            {
+                if (words.Contains(t)) score += 3;
+                else if (words.Any(w => w.StartsWith(t, StringComparison.Ordinal))) score += 2;
+                else if (p.NameText.Contains(t)) score += 1;
+            }
+            return score;
+        }
+
+        // GET: /api/places/amenities?top=30 — tiện ích phổ biến nhất, làm chip lọc
+        [HttpGet("amenities")]
+        public async Task<IActionResult> GetAmenities([FromQuery] int top = 30)
+        {
+            var places = await _repo.GetApprovedListAsync();
+            var result = places
+                .SelectMany(p => p.AmenityLabels)
+                .GroupBy(l => l, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new { label = g.Key, count = g.Count() })
+                .OrderByDescending(x => x.count)
+                .Take(Math.Clamp(top, 1, 200))
+                .ToList();
+            return Ok(result);
+        }
+
+        // GET: /api/places/5 — chi tiết kiểu Google Maps (không còn trả email người bình luận)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetPlace(int id, [FromQuery] DateTime? now)
+        {
+            var user = await GetCurrentUserAsync();
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            var utcNow = now.HasValue ? DateTime.SpecifyKind(now.Value, DateTimeKind.Utc) : (DateTime?)null;
+
+            var detail = await _query.GetDetailAsync(id, userId, utcNow);
+            if (detail == null || !PlaceAccess.CanView(detail.Value.Place, user))
                 return NotFound(new { success = false, message = "Không tìm thấy địa điểm." });
 
-            var result = new
-            {
-                place.Id,
-                place.Name,
-                place.Address,
-                place.Latitude,
-                place.Longitude,
-                place.Description,
-                place.ImageUrl,
-                place.PhoneNumber,
-                place.PriceRange,
-                place.BannerUrl,
-                BannerStatus = (int)place.BannerStatus,
-                place.IsApproved,
-                place.StarRating,
-                place.Amenities,
-                place.OpeningHours,
-                place.Website,
-                place.OwnerId,
-                place.AiSummaryCache,
-                place.AiSummaryCacheUpdatedAt,
-                Categories = place.Categories.Select(c => new
-                {
-                    c.Id,
-                    c.Name,
-                    c.Slug,
-                    c.Icon
-                }).ToList(),
-                Images = place.Images.Select(img => new
-                {
-                    img.Id,
-                    img.ImageUrl
-                }).ToList(),
-                Comments = place.Comments
-                    .OrderByDescending(c => c.CreatedAt)
-                    .Select(c => new
-                    {
-                        c.Id,
-                        c.Content,
-                        c.Rating,
-                        c.CreatedAt,
-                        c.HelpfulCount,
-                        c.UserId,
-                        UserEmail = c.User != null ? c.User.Email : "Người dùng ẩn danh",
-                        UserName = UserDisplay.Name(c.User, "Người dùng ẩn danh")
-                    }).ToList()
-            };
+            return Ok(detail.Value.Dto);
+        }
 
-            return Ok(result);
+        // GET: /api/places/5/reviews?sort=newest&stars=1&stars=2&q=phuc%20vu&page=2&pageSize=20
+        [HttpGet("{id:int}/reviews")]
+        public async Task<IActionResult> GetReviews(int id, [FromQuery] ReviewQuery filter)
+        {
+            var place = await _context.Places.AsNoTracking()
+                .Where(p => p.Id == id)
+                .Select(p => new Place { Id = p.Id, IsApproved = p.IsApproved, OwnerId = p.OwnerId })
+                .FirstOrDefaultAsync();
+            var user = await GetCurrentUserAsync();
+            if (place == null || !PlaceAccess.CanView(place, user))
+                return NotFound(new { success = false, message = "Không tìm thấy địa điểm." });
+
+            return Ok(await _query.GetReviewsAsync(id, filter, user.FindFirstValue(ClaimTypes.NameIdentifier)));
         }
 
         // GET: /api/places/5/ai-summary
@@ -227,7 +314,6 @@ namespace DACS.Controllers
                     comment.CreatedAt,
                     comment.HelpfulCount,
                     comment.UserId,
-                    UserEmail = user?.Email ?? "Người dùng",
                     UserName = UserDisplay.Name(user)
                 }
             });

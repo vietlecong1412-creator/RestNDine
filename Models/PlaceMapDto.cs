@@ -16,5 +16,7 @@ namespace DACS.Models
         public List<string> CategorySlugs { get; set; } = new List<string>();
         public int? StarRating { get; set; }
         public string? Amenities { get; set; }
+        /// <summary>Ảnh minh hoạ theo loại/tên khi không có ảnh hoặc link hết hạn.</summary>
+        public string FallbackImage { get; set; } = string.Empty;
     }
 }

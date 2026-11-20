@@ -17,7 +17,8 @@ namespace DACS.Controllers
         {
             var model = new HomeIndexViewModel
             {
-                Places = await _placeRepo.GetApprovedForMapAsync()
+                // Danh sách đã cache (điểm, giá, loại Google, ảnh nhỏ) + trạng thái mở cửa tính theo giờ hiện tại
+                Places = (await _placeRepo.GetApprovedListAsync()).Select(p => p.WithStatus(DateTime.UtcNow)).ToList()
             };
             return View(model);
         }

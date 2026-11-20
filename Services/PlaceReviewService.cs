@@ -3,7 +3,6 @@ using DACS.Data;
 using DACS.Helpers;
 using DACS.Models;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace DACS.Services
 {
@@ -28,11 +27,13 @@ namespace DACS.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly IAiSummaryService _aiSummaryService;
+        private readonly Repositories.IPlaceRepository _repo;
 
-        public PlaceReviewService(ApplicationDbContext context, IAiSummaryService aiSummaryService)
+        public PlaceReviewService(ApplicationDbContext context, IAiSummaryService aiSummaryService, Repositories.IPlaceRepository repo)
         {
             _context = context;
             _aiSummaryService = aiSummaryService;
+            _repo = repo;
         }
 
         public static bool IsAiCacheValid(Place place) =>
@@ -82,7 +83,8 @@ namespace DACS.Services
                 Content = content.Trim(),
                 Rating = Math.Clamp(rating, 1, 5),
                 UserId = userId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Source = ReviewSource.App
             };
             _context.PlaceComments.Add(comment);
 
@@ -91,6 +93,9 @@ namespace DACS.Services
             place.AiSummaryCacheUpdatedAt = null;
 
             await _context.SaveChangesAsync();
+
+            // Điểm gộp và số đánh giá trên danh sách/bản đồ đổi theo bình luận mới
+            _repo.InvalidatePlaceCaches();
             return comment;
         }
 
@@ -121,7 +126,7 @@ namespace DACS.Services
                 {
                     await _context.SaveChangesAsync();
                 }
-                catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+                catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
                 {
                     // Hai request cùng lúc đều qua bước kiểm tra trên; khóa chính (CommentId, UserId) chặn request sau
                     _context.Entry(vote).State = EntityState.Detached;

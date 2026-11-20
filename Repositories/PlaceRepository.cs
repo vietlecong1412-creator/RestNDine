@@ -1,4 +1,5 @@
 using DACS.Data;
+using DACS.Helpers;
 using DACS.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -59,9 +60,13 @@ namespace DACS.Repositories
                     BannerStatus = p.BannerStatus,
                     StarRating = p.StarRating,
                     Amenities = p.Amenities,
-                    CategorySlugs = p.Categories.Select(c => c.Slug).ToList()
+                    CategorySlugs = p.Categories.Select(c => c.Slug).ToList(),
+                    FallbackImage = p.GoogleCategory ?? string.Empty // tạm giữ loại Google, đổi thành đường dẫn ảnh ngay dưới
                 })
                 .ToListAsync();
+
+            foreach (var p in places)
+                p.FallbackImage = PlaceFallbackImage.For(p.Id, p.CategorySlugs, p.FallbackImage, p.Name);
 
             _cache.Set(MapCacheKey, places, MapCacheLifetime);
             return places;
@@ -72,9 +77,40 @@ namespace DACS.Repositories
             if (_cache.TryGetValue(ListCacheKey, out List<PlaceListItemDto>? cached) && cached != null)
                 return cached;
 
+            var rows = await _context.Places
+                .AsNoTracking()
+                .Where(p => p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.GoogleRatingHistogramJson,
+                    p.GoogleRating,
+                    p.GoogleReviewCount,
+                    p.GoogleCategory,
+                    p.BusinessStatus,
+                    p.PriceMin,
+                    p.PriceMax,
+                    p.PriceUnit,
+                    p.HoursJson,
+                    AppSum = p.Comments.Where(c => c.Source == ReviewSource.App).Sum(c => (int?)c.Rating) ?? 0,
+                    AppCount = p.Comments.Count(c => c.Source == ReviewSource.App),
+                    Thumb = p.Images.OrderBy(i => i.SortOrder).Select(i => i.ThumbUrl ?? i.ImageUrl).FirstOrDefault()
+                })
+                .ToDictionaryAsync(x => x.Id);
+
+            // Tiện ích tải riêng, không gộp vào truy vấn trên bằng AsSplitQuery: hai truy vấn tách chạy chung kết nối
+            // MARS cùng giữ/xin bộ nhớ sắp xếp, SQL Server Express hết hạn mức nên chờ nhau tới hết 30 giây
+            var labelsByPlace = (await _context.PlaceAttributes
+                    .AsNoTracking()
+                    .Where(a => a.IsAvailable)
+                    .Select(a => new { a.PlaceId, a.Label })
+                    .ToListAsync())
+                .GroupBy(a => a.PlaceId)
+                .ToDictionary(g => g.Key, g => g.Select(a => a.Label));
+
             var places = await _context.Places
                 .AsNoTracking()
-                .Where(p => p.IsApproved)
+                .Where(p => p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
                 .OrderByDescending(p => p.BannerStatus == BannerStatus.Active)
                 .ThenByDescending(p => p.StarRating ?? 0)
                 .Select(p => new PlaceListItemDto
@@ -101,6 +137,27 @@ namespace DACS.Repositories
                     }).ToList()
                 })
                 .ToListAsync();
+
+            // Phần tính toán (điểm gộp, giá, chữ không dấu) làm trong RAM, chỉ một lần mỗi lần nạp cache
+            foreach (var p in places)
+            {
+                if (!rows.TryGetValue(p.Id, out var r)) continue;
+                (p.Rating, p.ReviewCount) = PlaceMath.Combined(
+                    r.GoogleRatingHistogramJson, r.GoogleRating, r.GoogleReviewCount, r.AppSum, r.AppCount);
+                p.GoogleCategory = r.GoogleCategory;
+                p.BusinessStatus = (int)r.BusinessStatus;
+                p.PriceText = PlaceMath.PriceText(r.PriceMin, r.PriceMax, r.PriceUnit, p.PriceRange);
+                p.PriceLevel = PlaceMath.PriceLevel(r.PriceMin, r.PriceMax);
+                p.HoursJson = r.HoursJson;
+                p.ThumbUrl = ImageProxy.Wrap(r.Thumb ?? p.ImageUrl);
+                p.ImageUrl = ImageProxy.Wrap(p.ImageUrl);
+                p.FallbackImage = PlaceFallbackImage.For(p.Id, p.Categories.Select(c => c.Slug), r.GoogleCategory, p.Name);
+                p.AmenityLabels = new HashSet<string>(labelsByPlace.TryGetValue(p.Id, out var labels) ? labels : Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+                p.NameText = VnText.Fold(string.Join(" ", p.Name, r.GoogleCategory, string.Join(" ", p.Categories.Select(c => c.Name))));
+                p.SearchText = VnText.Fold(string.Join(" ",
+                    p.Name, p.Address, p.Description, r.GoogleCategory,
+                    string.Join(" ", p.Categories.Select(c => c.Name))));
+            }
 
             _cache.Set(ListCacheKey, places, MapCacheLifetime);
             return places;

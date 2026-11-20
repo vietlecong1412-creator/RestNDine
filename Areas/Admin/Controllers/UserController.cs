@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,45 +33,67 @@ namespace DACS.Areas.Admin.Controllers
             _placeRepository = placeRepository;
         }
 
-        public async Task<IActionResult> Index(string searchTerm = null, string roleFilter = null)
+        private const int UsersPageSize = 50;
+        private const string FakeEmailSuffix = "@restndine.test";
+
+        // Một truy vấn duy nhất (không gọi GetRolesAsync cho từng tài khoản), có phân trang.
+        // Tài khoản giả của người viết bình luận Google (@restndine.test) mặc định bị ẩn.
+        public async Task<IActionResult> Index(string searchTerm = null, string roleFilter = null, bool showFake = false, int page = 1)
         {
-            var users = _userManager.Users.ToList();
-            var list = new List<UserListViewModel>();
+            var query =
+                from u in _context.Users.AsNoTracking()
+                select new
+                {
+                    u.Id,
+                    u.Email,
+                    u.UserName,
+                    u.EmailConfirmed,
+                    u.LockoutEnd,
+                    Role = (from ur in _context.UserRoles
+                            join r in _context.Roles on ur.RoleId equals r.Id
+                            where ur.UserId == u.Id
+                            select r.Name).FirstOrDefault() ?? "Customer"
+                };
 
-            foreach (var user in users)
+            if (!showFake)
+                query = query.Where(u => u.Email == null || !u.Email.EndsWith(FakeEmailSuffix));
+            if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                var roles = await _userManager.GetRolesAsync(user);
-                var role = roles.FirstOrDefault() ?? "Customer";
-
-                // Filter search
-                if (!string.IsNullOrEmpty(searchTerm) && !user.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                // Filter role
-                if (!string.IsNullOrEmpty(roleFilter) && !role.Equals(roleFilter, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var isLocked = await _userManager.IsLockedOutAsync(user);
-
-                list.Add(new UserListViewModel
-                {
-                    Id = user.Id,
-                    Email = user.Email,
-                    Role = role,
-                    IsLockedOut = isLocked,
-                    EmailConfirmed = user.EmailConfirmed,
-                    LockoutEnd = user.LockoutEnd
-                });
+                var term = searchTerm.Trim();
+                query = query.Where(u => (u.Email != null && u.Email.Contains(term)) || (u.UserName != null && u.UserName.Contains(term)));
             }
+            if (!string.IsNullOrEmpty(roleFilter))
+                query = query.Where(u => u.Role == roleFilter);
+
+            var total = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)UsersPageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            var now = DateTimeOffset.UtcNow;
+            var list = (await query
+                    .OrderBy(u => u.Email)
+                    .Skip((page - 1) * UsersPageSize)
+                    .Take(UsersPageSize)
+                    .ToListAsync())
+                .Select(u => new UserListViewModel
+                {
+                    Id = u.Id,
+                    Email = u.Email,
+                    Role = u.Role,
+                    IsLockedOut = u.LockoutEnd.HasValue && u.LockoutEnd.Value > now,
+                    EmailConfirmed = u.EmailConfirmed,
+                    LockoutEnd = u.LockoutEnd
+                })
+                .ToList();
 
             ViewBag.SearchTerm = searchTerm;
             ViewBag.RoleFilter = roleFilter;
+            ViewBag.ShowFake = showFake;
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.Total = total;
 
-            return View(list.OrderBy(u => u.Email).ToList());
+            return View(list);
         }
 
         [HttpPost]
@@ -154,6 +177,10 @@ namespace DACS.Areas.Admin.Controllers
                 // Áp dụng các thay đổi xóa địa điểm sở hữu trước
                 await _context.SaveChangesAsync();
                 _placeRepository.InvalidatePlaceCaches();
+
+                // Phiếu "Hữu ích" của người này: trên SQL Server không xóa dây chuyền theo user được
+                // (bảng phiếu đã bị xóa dây chuyền theo bình luận), nên xóa trước cho mọi hệ quản trị
+                await _context.CommentHelpfulVotes.Where(v => v.UserId == userId).ExecuteDeleteAsync();
 
                 // 3. Tiến hành xóa tài khoản người dùng
                 // (Toàn bộ bình luận do người dùng này viết tại các địa điểm khác cũng tự động được DB xóa Cascade nhờ ràng buộc khóa ngoại UserId)

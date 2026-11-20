@@ -11,6 +11,12 @@ namespace DACS.Data
         {
         }
 
+        /// <summary>Cho lớp con theo từng hệ quản trị (vd. SqlServerDbContext) có migration riêng.</summary>
+        protected ApplicationDbContext(DbContextOptions options)
+         : base(options)
+        {
+        }
+
         // ── Bảng mới (Places) ──
         public DbSet<PlaceCategory> PlaceCategories { get; set; }
         public DbSet<Place> Places { get; set; }
@@ -26,9 +32,81 @@ namespace DACS.Data
         // ── Giao dịch VNPay mua banner ──
         public DbSet<BannerPayment> BannerPayments { get; set; }
 
+        // ── Dữ liệu Google Maps / lưu địa điểm ──
+        public DbSet<PlaceAttribute> PlaceAttributes { get; set; }
+        public DbSet<SavedPlace> SavedPlaces { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            // ── Places: dữ liệu Google Maps ──
+            builder.Entity<Place>()
+                .HasIndex(p => p.GooglePlaceId);
+
+            // ── PlaceComments: nguồn Google + chỉ mục cho sắp xếp ──
+            builder.Entity<PlaceComment>()
+                .HasIndex(c => c.ExternalId)
+                .IsUnique()
+                .HasFilter(Database.IsNpgsql() ? "\"ExternalId\" IS NOT NULL" : "[ExternalId] IS NOT NULL");
+
+            builder.Entity<PlaceComment>()
+                .HasIndex(c => new { c.PlaceId, c.GoogleRank });
+            builder.Entity<PlaceComment>()
+                .HasIndex(c => new { c.PlaceId, c.CreatedAt });
+            builder.Entity<PlaceComment>()
+                .HasIndex(c => new { c.PlaceId, c.Rating });
+            // Điểm gộp chỉ cộng bình luận của app (vài chục dòng trong ~277k): tìm theo Source trước,
+            // không phải quét cả bảng kèm nội dung dài (làm truy vấn danh sách lúc khởi động quá 30 giây)
+            builder.Entity<PlaceComment>()
+                .HasIndex(c => new { c.Source, c.PlaceId, c.Rating });
+
+            // ── PlaceImages: nhóm ảnh + thứ tự ──
+            builder.Entity<PlaceImage>()
+                .Property(i => i.Category)
+                .HasDefaultValue("all");
+            builder.Entity<PlaceImage>()
+                .HasIndex(i => new { i.PlaceId, i.Category, i.SortOrder });
+
+            // ── PlaceAttributes: mỗi nơi không trùng (nhóm, nhãn) ──
+            builder.Entity<PlaceAttribute>()
+                .HasOne(a => a.Place)
+                .WithMany(p => p.Attributes)
+                .HasForeignKey(a => a.PlaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<PlaceAttribute>()
+                .HasIndex(a => new { a.PlaceId, a.Group, a.Label })
+                .IsUnique();
+
+            // ── SavedPlaces: khoá ghép, xoá user hoặc nơi thì xoá luôn mục đã lưu ──
+            // (FK Places.OwnerId không xoá dây chuyền nên SQL Server không báo nhiều đường cascade.)
+            builder.Entity<SavedPlace>()
+                .HasKey(s => new { s.UserId, s.PlaceId, s.ListName });
+            builder.Entity<SavedPlace>()
+                .HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<SavedPlace>()
+                .HasOne(s => s.Place)
+                .WithMany()
+                .HasForeignKey(s => s.PlaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<SavedPlace>()
+                .HasIndex(s => new { s.UserId, s.CreatedAt });
+
+            // Cột *Json: PostgreSQL dùng jsonb; SQL Server để mặc định nvarchar(max).
+            if (Database.IsNpgsql())
+            {
+                foreach (var entity in builder.Model.GetEntityTypes())
+                {
+                    foreach (var prop in entity.GetProperties())
+                    {
+                        if (prop.ClrType == typeof(string) && prop.Name.EndsWith("Json", StringComparison.Ordinal))
+                            prop.SetColumnType("jsonb");
+                    }
+                }
+            }
 
             // Một Place có thể thuộc nhiều Category và ngược lại
             builder.Entity<Place>()

@@ -8,7 +8,7 @@
     <div class="section-header">
         <h1 class="section-title">
             <span>👥</span> Quản lý tài khoản người dùng
-            <span class="badge-count">@Model.Count() tài khoản</span>
+            <span class="badge-count">@ViewBag.Total tài khoản</span>
         </h1>
     </div>
 
@@ -18,7 +18,7 @@
             <div class="col-md-5">
                 <div class="position-relative">
                     <input type="text" name="searchTerm" class="form-control-custom" 
-                           placeholder="🔍 Tìm theo địa chỉ Email..." value="@ViewBag.SearchTerm" style="padding-left: 2.5rem;" />
+                           placeholder="🔍 Tìm theo email hoặc tên..." value="@ViewBag.SearchTerm" style="padding-left: 2.5rem;" />
                 </div>
             </div>
             <div class="col-md-4 col-lg-3">
@@ -31,6 +31,12 @@
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn-primary-custom w-100 justify-content-center">Lọc kết quả</button>
+            </div>
+            <div class="col-12">
+                <label style="font-size:0.85rem; cursor:pointer;">
+                    <input type="checkbox" name="showFake" value="true" @(ViewBag.ShowFake == true ? "checked" : "") onchange="this.form.submit()" />
+                    Hiện cả tài khoản người viết bình luận Google (@@restndine.test)
+                </label>
             </div>
         </form>
     </div>
@@ -143,6 +149,21 @@
                     </tbody>
                 </table>
             </div>
+            @if ((int)ViewBag.TotalPages > 1)
+            {
+                int cur = (int)ViewBag.Page, last = (int)ViewBag.TotalPages;
+                <div class="d-flex justify-content-center align-items-center gap-2 p-3" style="font-size:0.9rem;">
+                    @if (cur > 1)
+                    {
+                        <a class="btn-primary-custom py-1 px-3" asp-action="Index" asp-route-page="@(cur - 1)" asp-route-searchTerm="@ViewBag.SearchTerm" asp-route-roleFilter="@ViewBag.RoleFilter" asp-route-showFake="@ViewBag.ShowFake">‹ Trước</a>
+                    }
+                    <span>Trang @cur / @last</span>
+                    @if (cur < last)
+                    {
+                        <a class="btn-primary-custom py-1 px-3" asp-action="Index" asp-route-page="@(cur + 1)" asp-route-searchTerm="@ViewBag.SearchTerm" asp-route-roleFilter="@ViewBag.RoleFilter" asp-route-showFake="@ViewBag.ShowFake">Sau ›</a>
+                    }
+                </div>
+            }
         }
     </div>
 </div>
