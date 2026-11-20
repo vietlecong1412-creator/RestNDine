@@ -20,13 +20,22 @@ class ChatScreen extends StatefulWidget {
   /// Dùng cho ảnh đại diện và gợi ý câu hỏi theo loại địa điểm.
   final PlaceModel? place;
 
+  /// Có giá trị khi chủ quán mở cuộc trò chuyện với một khách (từ hộp thư);
+  /// null là khách đang nhắn với chủ quán.
+  final String? customerId;
+  final String? customerName;
+
   const ChatScreen({
     super.key,
     required this.placeId,
     required this.placeName,
     required this.receiverId,
     this.place,
+    this.customerId,
+    this.customerName,
   });
+
+  bool get asOwner => customerId != null;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -80,7 +89,8 @@ class _ChatScreenState extends State<ChatScreen> {
       _loadError = null;
     });
     try {
-      final list = await _chatService.getMessages(widget.placeId);
+      final list = await _chatService.getMessages(widget.placeId, customerId: widget.customerId);
+      if (widget.asOwner) _chatService.markAsRead(widget.placeId, widget.customerId!);
       if (!mounted) return;
       setState(() {
         for (final m in list) {
@@ -105,6 +115,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _onIncoming(ChatMessageModel msg) {
     if (!mounted || msg.placeId != widget.placeId) return;
+    if (widget.asOwner) {
+      // Chủ quán nhận tin của mọi khách qua cùng một kết nối: chỉ lấy tin của khách đang mở
+      if (msg.senderId != widget.customerId && msg.receiverId != widget.customerId) return;
+      if (msg.senderId == widget.customerId) _chatService.markAsRead(widget.placeId, widget.customerId!);
+    }
     setState(() {
       // Tin của chính mình về qua SignalR trước phản hồi HTTP: bỏ bản tạm cùng nội dung
       if (msg.senderId == _myId) {
@@ -203,7 +218,7 @@ class _ChatScreenState extends State<ChatScreen> {
       case HubConnectionState.Disconnected:
         return 'Ngoại tuyến · tin mới có thể đến chậm';
       default:
-        return 'Chủ quán';
+        return widget.asOwner ? 'Khách hỏi về ${widget.placeName}' : 'Chủ quán';
     }
   }
 
@@ -225,12 +240,14 @@ class _ChatScreenState extends State<ChatScreen> {
               child: SizedBox(
                 width: 40,
                 height: 40,
-                child: widget.place != null
-                    ? PlaceImage(place: widget.place!, displayWidth: 40)
-                    : ColoredBox(
-                        color: context.scheme.primaryContainer,
-                        child: Icon(Icons.storefront_rounded, color: context.scheme.onPrimaryContainer),
-                      ),
+                child: widget.asOwner
+                    ? UserAvatar(name: widget.customerName ?? 'Khách hàng', size: 40)
+                    : widget.place != null
+                        ? PlaceImage(place: widget.place!, displayWidth: 40)
+                        : ColoredBox(
+                            color: context.scheme.primaryContainer,
+                            child: Icon(Icons.storefront_rounded, color: context.scheme.onPrimaryContainer),
+                          ),
               ),
             ),
             const SizedBox(width: 12),
@@ -238,7 +255,12 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.placeName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
+                  Text(
+                    widget.asOwner ? (widget.customerName ?? 'Khách hàng') : widget.placeName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium,
+                  ),
                   Text(
                     _statusText,
                     maxLines: 1,
@@ -285,6 +307,9 @@ class _ChatScreenState extends State<ChatScreen> {
         onAction: _loadHistory,
         tint: context.colors.danger,
       );
+    }
+    if (_messages.isEmpty && _pending.isEmpty && widget.asOwner) {
+      return const EmptyState(icon: Icons.forum_outlined, title: 'Chưa có tin nhắn');
     }
     if (_messages.isEmpty && _pending.isEmpty) {
       return _EmptyChat(

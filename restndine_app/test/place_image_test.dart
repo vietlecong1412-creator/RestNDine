@@ -38,21 +38,26 @@ String? _shownAsset(WidgetTester tester) {
 void main() {
   setUp(PlaceImage.debugResetFailures);
 
-  test('mỗi loại địa điểm có đủ ảnh minh hoạ trong app, giống hệt ảnh backend dùng cho web', () {
-    for (final type in PlaceType.values) {
-      for (var i = 1; i <= PlaceModel.fallbackVariants; i++) {
-        final asset = File(PlaceModel.fallbackAssetFor(type, i));
-        final web = File('../wwwroot/images/fallback/${type.name}-$i.jpg');
-        expect(asset.existsSync(), isTrue, reason: 'thiếu ${asset.path}');
-        expect(asset.readAsBytesSync(), web.readAsBytesSync(), reason: '${asset.path} khác ${web.path}');
-      }
+  test('mọi ảnh minh hoạ có trong app, giống hệt ảnh backend dùng cho web', () {
+    final assets = PlaceModel.allFallbackAssets.toList();
+    expect(assets.length, 52);
+    for (final path in assets) {
+      final asset = File(path);
+      final web = File('../wwwroot/images/fallback/${path.split('/').last}');
+      expect(asset.existsSync(), isTrue, reason: 'thiếu ${asset.path}');
+      expect(asset.readAsBytesSync(), web.readAsBytesSync(), reason: '${asset.path} khác ${web.path}');
     }
   });
 
-  test('chọn ảnh minh hoạ theo loại và id, cùng quy tắc với PlaceFallbackImage.cs', () {
-    expect(_place(8, 'restaurant').fallbackAsset, 'assets/fallback/restaurant-1.jpg');
+  test('dùng ảnh backend chọn sẵn; thiếu thì chọn theo loại như PlaceFallbackImage.cs', () {
+    final pho = PlaceModel.fromJson({
+      'id': 5, 'name': 'Phở Hoà', 'latitude': 0, 'longitude': 0,
+      'fallbackImage': '/images/fallback/pho-bun-2.jpg', 'categories': [],
+    });
+    expect(pho.fallbackAsset, 'assets/fallback/pho-bun-2.jpg');
+    expect(_place(8, 'restaurant').fallbackAsset, 'assets/fallback/com-2.jpg');
     expect(_place(9, 'cafe').fallbackAsset, 'assets/fallback/cafe-2.jpg');
-    expect(_place(11, 'hotel').fallbackAsset, 'assets/fallback/hotel-4.jpg');
+    expect(_place(11, 'hotel').fallbackAsset, 'assets/fallback/khach-san-2.jpg');
   });
 
   test('link lỗi không được thử lại ngay, link khác không bị ảnh hưởng', () {

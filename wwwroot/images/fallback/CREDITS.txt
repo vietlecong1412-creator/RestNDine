@@ -1,0 +1,54 @@
+Ảnh minh hoạ lấy từ Wikimedia Commons (giấy phép tự do).
+
+cafe-coc-1.jpg: File:Ca phe Nha Trang.jpg — (in search for a new country of residence) — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:Ca_phe_Nha_Trang.jpg
+cafe-coc-2.jpg: File:Vietnam 08 - 132 - Vietnamese coffee (3185747640).jpg — McKay Savage from London, UK — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Vietnam_08_-_132_-_Vietnamese_coffee_(3185747640).jpg
+cafe-coc-3.jpg: File:Danh's Garden, Shreveport, LA - Vietnamese Coffee.jpg — Shreveport-Bossier Convention and Tourist Bureau — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Danh%27s_Garden,_Shreveport,_LA_-_Vietnamese_Coffee.jpg
+cafe-coc-4.jpg: File:Vietnam - preparing coffee.jpg — P. Hughes — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Vietnam_-_preparing_coffee.jpg
+cafe-1.jpg: File:Lucky Cafe,Noi Bai International Airport, Hanoi (6914039534).jpg — David McKelvey from Brisbane, Australia — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Lucky_Cafe,Noi_Bai_International_Airport,_Hanoi_(6914039534).jpg
+cafe-2.jpg: File:Ca Phe Sua Da.jpg — Clarin — CC BY 2.5 — https://commons.wikimedia.org/wiki/File:Ca_Phe_Sua_Da.jpg
+cafe-3.jpg: File:CÀ PHÊ KEM TRỨNG (Egg cream coffee).jpg — Souradeep.Dasgupta — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:C%C3%80_PH%C3%8A_KEM_TR%E1%BB%A8NG_(Egg_cream_coffee).jpg
+cafe-4.jpg: File:Cà Phê Sữa Đá - Đặc trưng của Việt Nam.jpg — Capheongbi — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:C%C3%A0_Ph%C3%AA_S%E1%BB%AFa_%C4%90%C3%A1_-_%C4%90%E1%BA%B7c_tr%C6%B0ng_c%E1%BB%A7a_Vi%E1%BB%87t_Nam.jpg
+tra-sua-1.jpg: File:A bubble tea shop, 310 Hoang Van Thu Street, Nam Dinh City, Vietnam.jpg — TaiwaneseWaveVN — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:A_bubble_tea_shop,_310_Hoang_Van_Thu_Street,_Nam_Dinh_City,_Vietnam.jpg
+tra-sua-2.jpg: File:Bubble tea by Bumba (44 Ho Tung Mau Road, Cau Giay District, Hanoi, Vietnam).jpg — TaiwaneseWaveVN — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bubble_tea_by_Bumba_(44_Ho_Tung_Mau_Road,_Cau_Giay_District,_Hanoi,_Vietnam).jpg
+tra-sua-3.jpg: File:Bubble tea by Johnny.jpg — Baoothersks — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bubble_tea_by_Johnny.jpg
+com-1.jpg: File:Cơm Tấm, Da Nang, Vietnam.jpg — Christopher Crouzet — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:C%C6%A1m_T%E1%BA%A5m,_Da_Nang,_Vietnam.jpg
+com-2.jpg: File:Cơm tấm SG, sườn cọng nướng, ng23th8n2022 (5).jpg — Phương Huy — CC0 — https://commons.wikimedia.org/wiki/File:C%C6%A1m_t%E1%BA%A5m_SG,_s%C6%B0%E1%BB%9Dn_c%E1%BB%8Dng_n%C6%B0%E1%BB%9Bng,_ng23th8n2022_(5).jpg
+com-3.jpg: File:Cơm tấm Sài Gòn (sườn trứng), ng15th8n2022.jpg — Phương Huy — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:C%C6%A1m_t%E1%BA%A5m_S%C3%A0i_G%C3%B2n_(s%C6%B0%E1%BB%9Dn_tr%E1%BB%A9ng),_ng15th8n2022.jpg
+com-4.jpg: File:Cơm tấm sườn cây.JPG — Tokeisan at Vietnamese Wikipedia — Public domain — https://commons.wikimedia.org/wiki/File:C%C6%A1m_t%E1%BA%A5m_s%C6%B0%E1%BB%9Dn_c%C3%A2y.JPG
+pho-bun-1.jpg: File:Beef Pho (M) - Milk No Sugar.jpg — Andy Li — CC0 — https://commons.wikimedia.org/wiki/File:Beef_Pho_(M)_-_Milk_No_Sugar.jpg
+pho-bun-2.jpg: File:Beef noodle soup (Phở bò) - Pho Hanoi Authentic 2024-12-01.jpg — Andy Li — CC0 — https://commons.wikimedia.org/wiki/File:Beef_noodle_soup_(Ph%E1%BB%9F_b%C3%B2)_-_Pho_Hanoi_Authentic_2024-12-01.jpg
+pho-bun-3.jpg: File:Pho Bo by Banh & Mee in Kirkgate Market.jpg — Andy Li — CC0 — https://commons.wikimedia.org/wiki/File:Pho_Bo_by_Banh_%26_Mee_in_Kirkgate_Market.jpg
+pho-bun-4.jpg: File:Pho in Russia.jpg — Stanislav Kozlovskiy — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Pho_in_Russia.jpg
+hai-san-1.jpg: File:Bui Vien Street, Ho Chi Minh City, at night, 2023 (03).jpg — Bahnfrend — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bui_Vien_Street,_Ho_Chi_Minh_City,_at_night,_2023_(03).jpg
+hai-san-2.jpg: File:Coquillages au Vietnam.jpg — Ji-Elle — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Coquillages_au_Vietnam.jpg
+hai-san-3.jpg: File:Exotic fish food in street reataurant on Cau Go street..JPG — Rudolph.A.Furtado — CC0 — https://commons.wikimedia.org/wiki/File:Exotic_fish_food_in_street_reataurant_on_Cau_Go_street..JPG
+hai-san-4.jpg: File:Live seafood tanks in Danang.jpg — Jpatokal — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Live_seafood_tanks_in_Danang.jpg
+lau-nuong-1.jpg: File:Vietnam, Noodle soup set, Chinese style.jpg — Vyacheslav Argenberg — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Vietnam,_Noodle_soup_set,_Chinese_style.jpg
+lau-nuong-2.jpg: File:2019 02 Suki street food Korat 01.jpg — Takeaway — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:2019_02_Suki_street_food_Korat_01.jpg
+quan-nhau-1.jpg: File:3rd breakfast (5306506778).jpg — istolethetv — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:3rd_breakfast_(5306506778).jpg
+quan-nhau-2.jpg: File:Bia Hoi (fresh beer) in Hanoi (1345342880).jpg — thalling55 — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Bia_Hoi_(fresh_beer)_in_Hanoi_(1345342880).jpg
+quan-nhau-3.jpg: File:Bia hoi.jpg — không rõ — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:Bia_hoi.jpg
+an-vat-1.jpg: File:Bánh Mì Truyền Thống, Hem Street Food, 2026 (01).jpg — Bahnfrend — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Truy%E1%BB%81n_Th%E1%BB%91ng,_Hem_Street_Food,_2026_(01).jpg
+an-vat-2.jpg: File:Bánh mì.jpg — Stu Spivack — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:B%C3%A1nh_m%C3%AC.jpg
+an-vat-3.jpg: File:Bánh mì đậu hũ.jpg — Nguyentrongphu — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:B%C3%A1nh_m%C3%AC_%C4%91%E1%BA%ADu_h%C5%A9.jpg
+an-vat-4.jpg: File:Crispy Chicken Banh Mi, Roll’d Perth Airport, 2026 (01).jpg — Bahnfrend — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Crispy_Chicken_Banh_Mi,_Roll%E2%80%99d_Perth_Airport,_2026_(01).jpg
+nhat-han-1.jpg: File:2007feb-sushi-odaiba-manytypes.jpg — Nesnad — CC BY 2.5 — https://commons.wikimedia.org/wiki/File:2007feb-sushi-odaiba-manytypes.jpg
+nhat-han-2.jpg: File:2009, sushi in Otaru.jpg — Syced — CC0 — https://commons.wikimedia.org/wiki/File:2009,_sushi_in_Otaru.jpg
+nhat-han-3.jpg: File:Budapest, Oishi Sushi, kaviáros sushi.jpg — Christo — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Budapest,_Oishi_Sushi,_kavi%C3%A1ros_sushi.jpg
+nhat-han-4.jpg: File:Chef sushi.jpg — Chefpsalima — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Chef_sushi.jpg
+au-1.jpg: File:Pizza 18.jpg — Kurt Kaiser — CC0 — https://commons.wikimedia.org/wiki/File:Pizza_18.jpg
+au-2.jpg: File:Pizza Delicious, Piety Street, New Orleans Slices.jpg — Infrogmation of New Orleans — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Pizza_Delicious,_Piety_Street,_New_Orleans_Slices.jpg
+au-3.jpg: File:Pizza slices at Pizza Hut Redi.jpg — JIP — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Pizza_slices_at_Pizza_Hut_Redi.jpg
+chay-1.jpg: File:Gỏi Cuốn Chay Vietnamese Fresh Vegetarian Spring Roll 2019-1599.jpg — Paul R. Burley — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:G%E1%BB%8Fi_Cu%E1%BB%91n_Chay_Vietnamese_Fresh_Vegetarian_Spring_Roll_2019-1599.jpg
+chay-2.jpg: File:House Special Tofu & Mushroom - The Big Bowl 2023-10-25.jpg — Andy Li — CC0 — https://commons.wikimedia.org/wiki/File:House_Special_Tofu_%26_Mushroom_-_The_Big_Bowl_2023-10-25.jpg
+chay-3.jpg: File:House Specials Vegan Chicken & Mushroom - The Big Bowl.jpg — Andy Li — CC0 — https://commons.wikimedia.org/wiki/File:House_Specials_Vegan_Chicken_%26_Mushroom_-_The_Big_Bowl.jpg
+nha-nghi-1.jpg: File:Accessible room at Hotel Spenerhaus (3227740249).jpg — Martin Kliehm from Frankfurt am Main, Germany — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:Accessible_room_at_Hotel_Spenerhaus_(3227740249).jpg
+nha-nghi-2.jpg: File:Hotel room Hotel Burgenland in Eisenstadt.JPG — Usien — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Hotel_room_Hotel_Burgenland_in_Eisenstadt.JPG
+nha-nghi-3.jpg: File:N1 Hotel Bulawayo Twin.jpg — Rufouslark — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:N1_Hotel_Bulawayo_Twin.jpg
+nha-nghi-4.jpg: File:Osaka hotel.jpg — Aspiringshortlot — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Osaka_hotel.jpg
+homestay-1.jpg: File:Homestay in Khe Ran Village, Con Cuong, Nghe An, Vietnam.jpg — KoheiU — CC0 — https://commons.wikimedia.org/wiki/File:Homestay_in_Khe_Ran_Village,_Con_Cuong,_Nghe_An,_Vietnam.jpg
+homestay-2.jpg: File:Pac Ngoi homestay.JPG — Ba Be National Park — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Pac_Ngoi_homestay.JPG
+homestay-3.jpg: File:Vietnam 08 - 091 - my homestay (3184886982).jpg — McKay Savage from London, UK — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Vietnam_08_-_091_-_my_homestay_(3184886982).jpg
+khach-san-1.jpg: File:20181124 Hotel Golden Tulip Warsaw Centre-November 2018 lobby reception.jpg — Rakoon — CC0 — https://commons.wikimedia.org/wiki/File:20181124_Hotel_Golden_Tulip_Warsaw_Centre-November_2018_lobby_reception.jpg
+khach-san-2.jpg: File:Ennis - Old Ground Hotel - Reception Desk in Lobby - geograph.org.uk - 3052824.jpg — Joseph Mischyshyn — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:Ennis_-_Old_Ground_Hotel_-_Reception_Desk_in_Lobby_-_geograph.org.uk_-_3052824.jpg
+khach-san-3.jpg: File:Reception desk at Hotel Holiday Inn Helsinki City Centre.jpg — JIP — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Reception_desk_at_Hotel_Holiday_Inn_Helsinki_City_Centre.jpg

@@ -47,13 +47,11 @@ class PlaceImage extends StatelessWidget {
   @visibleForTesting
   static void debugResetFailures() => _failedAt.clear();
 
-  /// Giải mã sẵn các ảnh minh hoạ lúc mở app, để lần hiện đầu tiên cũng không trễ khung hình nào.
+  /// Giải mã sẵn ảnh minh hoạ chung của 3 loại chính lúc mở app (không giải mã cả 52 ảnh để đỡ tốn RAM).
   static void precacheFallbacks(BuildContext context) {
     if (debugImageBuilder != null) return;
-    for (final type in PlaceType.values) {
-      for (var i = 1; i <= PlaceModel.fallbackVariants; i++) {
-        precacheImage(AssetImage(PlaceModel.fallbackAssetFor(type, i)), context);
-      }
+    for (final group in const ['cafe', 'cafe-coc', 'khach-san', 'com', 'pho-bun']) {
+      precacheImage(AssetImage('assets/fallback/$group-1.jpg'), context);
     }
   }
 

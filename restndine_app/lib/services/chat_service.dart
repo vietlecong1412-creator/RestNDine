@@ -72,6 +72,13 @@ class ChatService {
     }
   }
 
+  /// Đánh dấu đã đọc các tin gửi tới mình trong một cuộc trò chuyện (lỗi thì bỏ qua, lần sau đánh dấu lại).
+  Future<void> markAsRead(int placeId, String customerId) async {
+    try {
+      await _api.dio.post('/api/chat/read', data: FormData.fromMap({'placeId': placeId, 'customerId': customerId}));
+    } catch (_) {}
+  }
+
   Future<ChatMessageModel> sendMessage(int placeId, String receiverId, String content) async {
     try {
       final formData = FormData.fromMap({
