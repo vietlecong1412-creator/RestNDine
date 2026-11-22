@@ -52,7 +52,12 @@ namespace DACS.Data
             else
             {
                 await EnsureProductionAdminAsync(userManager, configuration, logger);
-                await ThrowIfSampleCredentialsRemainAsync(userManager);
+                // Bản demo đồ án: AllowSampleAccounts=true (biến môi trường AllowSampleAccounts) cho phép chạy production
+                // khi còn tài khoản mẫu dùng mật khẩu mẫu, để demo đăng nhập bằng các tài khoản này. Mặc định vẫn chặn.
+                if (configuration.GetValue<bool>("AllowSampleAccounts"))
+                    logger.LogWarning("AllowSampleAccounts = true: bỏ qua kiểm tra tài khoản mẫu dùng mật khẩu mẫu.");
+                else
+                    await ThrowIfSampleCredentialsRemainAsync(userManager);
             }
 
             // 3. Seed PlaceCategories nếu chưa có
