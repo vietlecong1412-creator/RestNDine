@@ -274,7 +274,7 @@ namespace DACS.Controllers
         public class AddCommentDto
         {
             public string Content { get; set; } = string.Empty;
-            public int Rating { get; set; } = 5;
+            public int Rating { get; set; }
         }
 
         // POST: /api/places/5/comments
@@ -284,6 +284,8 @@ namespace DACS.Controllers
         {
             if (string.IsNullOrWhiteSpace(model.Content))
                 return BadRequest(new { success = false, message = "Nội dung bình luận không được để trống." });
+            if (model.Rating is < 1 or > 5)
+                return BadRequest(new { success = false, message = "Hãy chọn từ 1 đến 5 sao." });
 
             var place = await _context.Places.FindAsync(id);
             if (place == null || !PlaceAccess.CanView(place, User))

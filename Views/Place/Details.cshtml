@@ -223,15 +223,15 @@
 
                 @if (User.Identity!.IsAuthenticated)
                 {
-                    <form asp-action="AddComment" method="post" class="mb-5">
+                    <form asp-action="AddComment" method="post" class="mb-5" id="comment-form">
                         <input type="hidden" name="placeId" value="@Model.Id" />
-                        <input type="hidden" name="rating" id="rating-value" value="5" />
+                        <input type="hidden" name="rating" id="rating-value" value="" />
                         <div class="star-picker mb-3">
                             <div class="star-picker-label">Đánh giá của bạn</div>
                             <div class="star-picker-stars" id="star-picker">
-                                @for (int s = 1; s <= 5; s++) { <button type="button" class="star-btn @(s <= 5 ? "active" : "")" data-value="@s">★</button> }
+                                @for (int s = 1; s <= 5; s++) { <button type="button" class="star-btn" data-value="@s" aria-label="@s sao">★</button> }
                             </div>
-                            <span class="star-picker-hint" id="star-hint">Tuyệt vời</span>
+                            <span class="star-picker-hint" id="star-hint" aria-live="polite">Chạm vào sao để chấm điểm</span>
                         </div>
                         <div class="comment-input-wrapper">
                             <textarea name="content" class="form-control-custom" rows="3"
@@ -716,8 +716,8 @@
 
 <script>
 (function(){
-    var hints=['','Tệ','Không hay','Bình thường','Tốt','Tuyệt vời'];
-    var currentRating=5;
+    var hints=['Chạm vào sao để chấm điểm','Tệ','Không hay','Bình thường','Tốt','Tuyệt vời'];
+    var currentRating=0;
     var picker=document.getElementById('star-picker');
     var valInput=document.getElementById('rating-value');
     var hintEl=document.getElementById('star-hint');
@@ -729,7 +729,11 @@
         btn.addEventListener('mouseleave',function(){btns.forEach(function(b){b.classList.remove('hover');});if(hintEl)hintEl.textContent=hints[currentRating]||'';});
         btn.addEventListener('click',function(){setRating(parseInt(this.dataset.value));});
     });
-    setRating(5);
+    // Không chọn sẵn số sao: chưa chấm thì không gửi
+    var form=document.getElementById('comment-form');
+    if(form) form.addEventListener('submit',function(e){
+        if(currentRating<1){e.preventDefault();if(hintEl){hintEl.textContent='Hãy chọn số sao trước khi gửi';hintEl.classList.add('text-danger');}picker.querySelector('.star-btn').focus();}
+    });
 })();
 </script>
 <script>

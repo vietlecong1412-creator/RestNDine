@@ -346,9 +346,9 @@ namespace DACS.Controllers
         // ─────────────────────────────────────
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> AddComment(int placeId, string content, int rating = 5)
+        public async Task<IActionResult> AddComment(int placeId, string content, int rating = 0)
         {
-            if (string.IsNullOrWhiteSpace(content)) return BadRequest();
+            if (string.IsNullOrWhiteSpace(content) || rating is < 1 or > 5) return BadRequest();
             var place = await _repo.GetByIdAsync(placeId);
             if (place == null || !PlaceAccess.CanView(place, User)) return NotFound();
 
