@@ -322,7 +322,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   divider: colors.border,
                 ),
               ),
-              ..._tabSlivers(p, detail, isOwner, auth),
+              ..._withoutFirstDivider(_tabSlivers(p, detail, isOwner, auth)),
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
@@ -331,13 +331,22 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
       bottomNavigationBar: AnimatedSize(
         duration: const Duration(milliseconds: 220),
         child: canChat
-            ? _ChatBar(
-                onChat: () => _openChat(p),
-                onCall: p.hasPhone ? () => Launcher.call(context, p.phoneNumber!) : null,
-              )
+            ? _ChatBar(onChat: () => _openChat(p))
             : const SizedBox(width: double.infinity),
       ),
     );
+  }
+
+  /// Mục đầu tiên nằm ngay dưới dải tab: bỏ đường kẻ của mục để không thành hai đường kẻ liền nhau.
+  static List<Widget> _withoutFirstDivider(List<Widget> slivers) {
+    if (slivers.isEmpty || slivers.first is! SliverToBoxAdapter) return slivers;
+    final child = (slivers.first as SliverToBoxAdapter).child;
+    final Widget? first = switch (child) {
+      _Section s => _Section(title: s.title, trailing: s.trailing, divider: false, child: s.child),
+      _InfoSection s => _InfoSection(place: s.place, detail: s.detail, divider: false),
+      _ => null,
+    };
+    return first == null ? slivers : [SliverToBoxAdapter(child: first), ...slivers.skip(1)];
   }
 
   List<Widget> _tabSlivers(PlaceModel p, PlaceDetail d, bool isOwner, AuthProvider auth) {
@@ -578,15 +587,6 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
         opacity: _collapsed ? 1 : 0,
         child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
       ),
-      actions: [
-        _CircleButton(
-          icon: Icons.share_outlined,
-          tooltip: 'Sao chép liên kết',
-          solid: !_collapsed,
-          onTap: () => _copyLink(p),
-        ),
-        const SizedBox(width: 12),
-      ],
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.parallax,
         stretchModes: const [StretchMode.zoomBackground],
@@ -909,7 +909,10 @@ class _Section extends StatelessWidget {
   final Widget? trailing;
   final Widget child;
 
-  const _Section({required this.title, this.trailing, required this.child});
+  /// false cho mục đầu tiên ngay dưới dải tab (dải tab đã có đường kẻ dưới)
+  final bool divider;
+
+  const _Section({required this.title, this.trailing, required this.child, this.divider = true});
 
   @override
   Widget build(BuildContext context) {
@@ -918,8 +921,7 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Divider(),
-          const SizedBox(height: 16),
+          if (divider) ...[const Divider(), const SizedBox(height: 16)],
           Row(
             children: [
               Expanded(
@@ -939,8 +941,9 @@ class _Section extends StatelessWidget {
 class _InfoSection extends StatelessWidget {
   final PlaceModel place;
   final PlaceDetail detail;
+  final bool divider;
 
-  const _InfoSection({required this.place, required this.detail});
+  const _InfoSection({required this.place, required this.detail, this.divider = true});
 
   @override
   Widget build(BuildContext context) {
@@ -1000,7 +1003,7 @@ class _InfoSection extends StatelessWidget {
         ),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
-    return _Section(title: 'Thông tin', child: Column(children: rows));
+    return _Section(title: 'Thông tin', divider: divider, child: Column(children: rows));
   }
 }
 
@@ -1092,9 +1095,8 @@ class _CircleButton extends StatelessWidget {
 
 class _ChatBar extends StatelessWidget {
   final VoidCallback onChat;
-  final VoidCallback? onCall;
 
-  const _ChatBar({required this.onChat, this.onCall});
+  const _ChatBar({required this.onChat});
 
   @override
   Widget build(BuildContext context) {
@@ -1110,21 +1112,6 @@ class _ChatBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Row(
             children: [
-              if (onCall != null) ...[
-                Tooltip(
-                  message: 'Gọi điện',
-                  child: SizedBox(
-                    width: 52,
-                    height: 52,
-                    child: OutlinedButton(
-                      onPressed: onCall,
-                      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(52, 52)),
-                      child: const Icon(Icons.call_outlined),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
               Expanded(
                 child: FilledButton.icon(
                   onPressed: onChat,

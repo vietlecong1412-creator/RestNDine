@@ -333,7 +333,7 @@
     <div class="map-container">
         <div id="map"></div>
         <button type="button" class="gm-search-area" id="btn-search-area" style="display:none;">🔍 Tìm kiếm khu vực này</button>
-        <div class="map-tip">💡 Click vào marker để xem thông tin quán</div>
+        <div class="map-tip">💡 Chọn ghim trên bản đồ để xem thông tin quán</div>
         
         @* Custom Google Maps Style Theme Switcher *@
         <div class="map-style-selector" id="map-style-selector">
@@ -1535,10 +1535,7 @@
     renderDealsCarousel();
     renderDealsBannerSection();
 
-    setTimeout(function() {
-        if (typeof showToast === 'function' && allPlaces.length > 0)
-            showToast('Tìm thấy ' + allPlaces.length + ' địa điểm ẩm thực & lưu trú trên bản đồ!', 'success');
-    }, 600);
+    // Không hiện thông báo "Tìm thấy N địa điểm" mỗi lần tải trang: số đã có trên thanh bên, thông báo che nội dung trên điện thoại
 
 })();
 </script>

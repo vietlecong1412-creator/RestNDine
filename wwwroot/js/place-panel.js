@@ -89,14 +89,17 @@
             (status ? '  <div class="pp-status">' + status + '</div>' : '') +
             '</div>' +
             '<div class="pp-actions">' +
-            action('directions', '➤', 'Chỉ đường', true) +
-            action('save', p.isSaved ? '★' : '☆', p.isSaved ? 'Đã lưu' : 'Lưu', false, p.isSaved) +
-            action('share', '⤴', 'Chia sẻ') +
-            actionLink('/Place/Details/' + p.id, 'ⓘ', 'Chi tiết') +
-            (p.phoneNumber ? actionLink('tel:' + p.phoneNumber.replace(/\s+/g, ''), '✆', 'Gọi') : '') +
-            (p.website ? actionLink(p.website, '🌐', 'Trang web', true) : '') +
+            action('directions', fa('solid fa-diamond-turn-right'), 'Chỉ đường', true) +
+            action('save', saveIcon(p.isSaved), p.isSaved ? 'Đã lưu' : 'Lưu', false, p.isSaved) +
+            action('share', fa('solid fa-share-nodes'), 'Chia sẻ') +
+            actionLink('/Place/Details/' + p.id, fa('solid fa-circle-info'), 'Chi tiết') +
+            (p.phoneNumber ? actionLink('tel:' + p.phoneNumber.replace(/\s+/g, ''), fa('solid fa-phone'), 'Gọi') : '') +
+            (p.website ? actionLink(p.website, fa('solid fa-globe'), 'Trang web', true) : '') +
             '</div>';
     }
+    // Icon cùng một bộ (Font Awesome đã nạp trong _Layout) thay cho ký tự Unicode mỗi cái một nét
+    function fa(name) { return '<i class="fa-' + name + '" aria-hidden="true"></i>'; }
+    function saveIcon(saved) { return fa((saved ? 'solid' : 'regular') + ' fa-bookmark'); }
     function action(key, icon, label, primary, active) {
         return '<button class="pp-action' + (primary ? ' primary' : '') + (active ? ' active' : '') + '" data-action="' + key + '">' +
             '<span class="pp-action-icon">' + icon + '</span><span class="pp-action-label">' + label + '</span></button>';
@@ -505,7 +508,7 @@
                 p.isSaved = now;
                 document.dispatchEvent(new CustomEvent('pp:saved', { detail: { id: p.id, saved: now } }));
                 btn.classList.toggle('active', now);
-                btn.querySelector('.pp-action-icon').textContent = now ? '★' : '☆';
+                btn.querySelector('.pp-action-icon').innerHTML = saveIcon(now);
                 btn.querySelector('.pp-action-label').textContent = now ? 'Đã lưu' : 'Lưu';
                 toast(now ? '★ Đã lưu vào "Yêu thích"' : 'Đã bỏ lưu', 'success');
             })

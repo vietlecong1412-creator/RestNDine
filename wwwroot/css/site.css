@@ -3760,13 +3760,9 @@ footer.site-footer {
     transition: none;
   }
 
-  /* Floating tip positioning on mobile */
+  /* Trên điện thoại gợi ý đè lên nút phóng to và dòng nguồn bản đồ, mà người dùng cảm ứng tự biết chạm vào ghim: ẩn */
   .map-tip {
-    left: 12px;
-    bottom: 414px;
-    font-size: 0.7rem;
-    padding: 0.3rem 0.6rem;
-    transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: none;
   }
 
   /* Suggested places floating container positioning on mobile */
@@ -4525,6 +4521,15 @@ input::-ms-clear {
 /* ── G7a: thẻ địa điểm và bộ lọc kiểu Google Maps ── */
 .gm-filter-row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .gm-filter-row::-webkit-scrollbar { display: none; }
+/* Máy tính: xuống dòng để thấy đủ chip (Tiện ích, Sắp xếp từng bị khuất sau "Giá").
+   Điện thoại: vẫn cuộn ngang, mép phải mờ dần báo còn chip phía sau */
+@media (min-width: 769px) { .gm-filter-row { flex-wrap: wrap; overflow: visible; } }
+/* Ô chọn rộng theo lựa chọn đang hiện, không theo lựa chọn dài nhất ("Nhiều đánh giá nhất") */
+select.gm-chip { field-sizing: content; max-width: 11rem; }
+@media (max-width: 768px) {
+  .gm-filter-row { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+                   mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 24px; }
+}
 .gm-chip {
   flex-shrink: 0; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #dadce0;
   background: #fff; color: #3c4043; font-size: 0.8rem; font-weight: 500; cursor: pointer; white-space: nowrap;

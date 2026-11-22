@@ -108,11 +108,25 @@ namespace DACS.Repositories
                 .GroupBy(a => a.PlaceId)
                 .ToDictionary(g => g.Key, g => g.Select(a => a.Label));
 
+            // Loại của từng nơi tải riêng (bảng nhỏ). Gộp vào truy vấn dưới thì EF thêm ORDER BY trên cả các cột dài
+            // (mô tả...): SQL Server Express phải xin bộ nhớ sắp xếp, máy thiếu RAM thì chờ tới hết 30 giây
+            var categoriesByPlace = (await _context.Places
+                    .AsNoTracking()
+                    .Where(p => p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
+                    .SelectMany(p => p.Categories.Select(c => new { PlaceId = p.Id, c.Id, c.Name, c.Slug, c.Icon }))
+                    .ToListAsync())
+                .GroupBy(c => c.PlaceId)
+                .ToDictionary(g => g.Key, g => g.Select(c => new PlaceListCategoryDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Slug = c.Slug,
+                    Icon = c.Icon
+                }).ToList());
+
             var places = await _context.Places
                 .AsNoTracking()
                 .Where(p => p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
-                .OrderByDescending(p => p.BannerStatus == BannerStatus.Active)
-                .ThenByDescending(p => p.StarRating ?? 0)
                 .Select(p => new PlaceListItemDto
                 {
                     Id = p.Id,
@@ -127,20 +141,20 @@ namespace DACS.Repositories
                     BannerUrl = p.BannerUrl,
                     BannerStatus = (int)p.BannerStatus,
                     StarRating = p.StarRating,
-                    Amenities = p.Amenities,
-                    Categories = p.Categories.Select(c => new PlaceListCategoryDto
-                    {
-                        Id = c.Id,
-                        Name = c.Name,
-                        Slug = c.Slug,
-                        Icon = c.Icon
-                    }).ToList()
+                    Amenities = p.Amenities
                 })
                 .ToListAsync();
+
+            // Sắp xếp trong RAM (không ORDER BY ở SQL): banner đang chạy trước, rồi hạng sao
+            places = places
+                .OrderByDescending(p => p.BannerStatus == (int)BannerStatus.Active)
+                .ThenByDescending(p => p.StarRating ?? 0)
+                .ToList();
 
             // Phần tính toán (điểm gộp, giá, chữ không dấu) làm trong RAM, chỉ một lần mỗi lần nạp cache
             foreach (var p in places)
             {
+                p.Categories = categoriesByPlace.TryGetValue(p.Id, out var cats) ? cats : new List<PlaceListCategoryDto>();
                 if (!rows.TryGetValue(p.Id, out var r)) continue;
                 (p.Rating, p.ReviewCount) = PlaceMath.Combined(
                     r.GoogleRatingHistogramJson, r.GoogleRating, r.GoogleReviewCount, r.AppSum, r.AppCount);

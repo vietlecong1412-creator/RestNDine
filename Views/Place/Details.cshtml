@@ -106,7 +106,7 @@
                         <div>
                             <h1 class="details-title mb-1">@Model.Name</h1>
                             <span class="badge" style="background:linear-gradient(135deg,#374151,#1f2937);color:white;padding:4px 10px;border-radius:50px;font-size:0.75rem;font-weight:bold;display:inline-flex;align-items:center;gap:4px;border:none;line-height:1;">
-                                @categoryIcon @categoryName
+                                @(string.IsNullOrWhiteSpace(Model.GoogleCategory) ? categoryName : categoryIcon + " " + Model.GoogleCategory)
                             </span>
                         </div>
                         @if (!string.IsNullOrEmpty(Model.PriceRange))
@@ -182,20 +182,28 @@
             @* ── Comments ── *@
             <div class="card-glass p-4 p-md-5">
                 @{
-                    var ratedComments = Model.Comments.Where(c => c.Rating > 0).ToList();
-                    var avgRating     = ratedComments.Any() ? ratedComments.Average(c => c.Rating) : 0;
-                    var totalReviews  = Model.Comments.Count;
+                    // Cùng cách tính với khung chi tiết và app (PlaceQueryService): biểu đồ sao Google + bình luận viết trong app
+                    var vi           = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+                    var appRated     = Model.Comments.Where(c => c.Source == DACS.Models.ReviewSource.App && c.Rating is >= 1 and <= 5).ToList();
+                    var starHist     = DACS.Helpers.PlaceMath.ParseHistogram(Model.GoogleRatingHistogramJson) ?? new int[6];
+                    foreach (var c in appRated) starHist[c.Rating]++;
+                    var (combinedRating, combinedCount) = DACS.Helpers.PlaceMath.Combined(Model.GoogleRatingHistogramJson,
+                        Model.GoogleRating, Model.GoogleReviewCount, appRated.Sum(c => c.Rating), appRated.Count);
+                    var avgRating    = combinedRating ?? 0;
+                    var histTotal    = starHist.Sum();
+                    var hasRating    = combinedRating.HasValue;
+                    var totalReviews = Model.Comments.Count;
                 }
                 <div class="rating-overall mb-4">
                     <div class="d-flex align-items-center gap-3 flex-wrap">
                         <div>
                             <h3 class="section-subtitle mb-1"><i class="fa-solid fa-comments me-2"></i>Đánh giá & Bình luận</h3>
-                            <span class="text-muted small">@totalReviews bình luận</span>
+                            <span class="text-muted small">@combinedCount.ToString("N0", vi) lượt đánh giá · @totalReviews.ToString("N0", vi) bình luận hiển thị</span>
                         </div>
-                        @if (ratedComments.Any())
+                        @if (hasRating)
                         {
                             <div class="overall-rating-badge">
-                                <span class="overall-score">@avgRating.ToString("F1")</span>
+                                <span class="overall-score">@avgRating.ToString("0.0", vi)</span>
                                 <div class="overall-stars">
                                     @for (int s = 1; s <= 5; s++)
                                     { <span class="star @(s <= Math.Round(avgRating) ? "filled" : "empty")">★</span> }
@@ -204,13 +212,13 @@
                             </div>
                         }
                     </div>
-                    @if (ratedComments.Any())
+                    @if (histTotal > 0)
                     {
                         <div class="rating-bars mt-3">
                             @for (int star = 5; star >= 1; star--)
                             {
-                                var count = ratedComments.Count(c => c.Rating == star);
-                                var pct = totalReviews > 0 ? (count * 100.0 / totalReviews) : 0;
+                                var count = starHist[star];
+                                var pct = count * 100.0 / histTotal;
                                 <div class="rating-bar-row">
                                     <span class="rating-bar-label">@star ★</span>
                                     <div class="rating-bar-track"><div class="rating-bar-fill" style="width:@pct.ToString("F0")%"></div></div>
@@ -306,10 +314,6 @@
             <div class="card-glass p-4 mb-4">
                 <h3 class="section-subtitle mb-3">📋 Thông tin nhanh</h3>
                 <div class="quick-info-list">
-                    @{
-                        var qi_rated = Model.Comments.Where(c => c.Rating > 0).ToList();
-                        var qi_avg   = qi_rated.Any() ? qi_rated.Average(c => c.Rating) : 0;
-                    }
                     <div class="quick-info-row">
                         <span class="qi-icon">🏪</span>
                         <div class="qi-body">
@@ -320,13 +324,13 @@
                     <div class="quick-info-row">
                         <span class="qi-icon">⭐</span>
                         <div class="qi-body">
-                            @if (qi_rated.Any())
+                            @if (hasRating)
                             {
                                 <span class="qi-label">Đánh giá trung bình</span>
-                                <span class="qi-value text-warning fw-bold">@qi_avg.ToString("F1") / 5</span>
+                                <span class="qi-value text-warning fw-bold">@avgRating.ToString("0.0", vi) / 5</span>
                                 <div class="qi-stars">
-                                    @for (int s = 1; s <= 5; s++) { <span class="cstar @(s <= Math.Round(qi_avg) ? "filled" : "empty")">★</span> }
-                                    <span class="ms-1 small text-muted">(@qi_rated.Count đánh giá)</span>
+                                    @for (int s = 1; s <= 5; s++) { <span class="cstar @(s <= Math.Round(avgRating) ? "filled" : "empty")">★</span> }
+                                    <span class="ms-1 small text-muted">(@combinedCount.ToString("N0", vi) đánh giá)</span>
                                 </div>
                             }
                             else { <span class="qi-label">Chưa có đánh giá</span> }
@@ -385,8 +389,14 @@
                             <span class="qi-icon">🌐</span>
                             <div class="qi-body">
                                 <span class="qi-label">Website</span>
-                                <a href="@Model.Website" target="_blank" rel="noopener" class="qi-value text-primary">
-                                    @Model.Website
+                                @{
+                                    // Hiện gọn "facebook.com/SushiBONQuan2" thay vì URL dài xuống dòng còn mỗi "/"
+                                    var siteText = Uri.TryCreate(Model.Website, UriKind.Absolute, out var siteUri)
+                                        ? (siteUri.Host.StartsWith("www.") ? siteUri.Host[4..] : siteUri.Host) + siteUri.AbsolutePath.TrimEnd('/')
+                                        : Model.Website;
+                                }
+                                <a href="@Model.Website" target="_blank" rel="noopener" class="qi-value text-primary" style="overflow-wrap:anywhere;" title="@Model.Website">
+                                    @siteText
                                 </a>
                             </div>
                         </div>
