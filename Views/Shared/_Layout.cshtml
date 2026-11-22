@@ -5,12 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="RestNDine — Bản đồ địa điểm ăn uống & khách sạn. Tìm kiếm địa điểm nghỉ ngơi, ẩm thực gần bạn dễ dàng." />
     <title>@ViewData["Title"] - RestNDine 📡</title>
+    <meta name="color-scheme" content="light dark">
     <script>
+        // Áp giao diện sáng/tối trước khi vẽ trang (tránh nháy màu). Không có lựa chọn đã lưu -> theo cài đặt của máy.
+        // Bảng màu dùng class .dark-theme; <meta color-scheme> báo cho trình duyệt đổi thanh cuộn, ô nhập… theo.
         (function () {
-            const savedTheme = localStorage.getItem('site-theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark-theme');
-            }
+            var saved = null;
+            try { saved = localStorage.getItem('site-theme'); } catch (e) {}
+            var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.classList.toggle('dark-theme', dark);
+            document.querySelector('meta[name="color-scheme"]').content = dark ? 'dark' : 'light';
         })();
 
         // Link ảnh Google Maps cào về có thể hết hạn: thay bằng ảnh minh hoạ thay vì để ảnh hỏng.
@@ -27,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/DACS.styles.css" asp-append-version="true" />
 </head>
@@ -99,7 +103,7 @@
 
                 @* Right: auth *@
                 <div class="d-flex align-items-center gap-2">
-                    <button id="theme-toggle" class="theme-toggle-btn" title="Chuyển chế độ sáng/tối" aria-label="Toggle Theme">
+                    <button id="theme-toggle" class="theme-toggle-btn" type="button" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">
                         <!-- Sun Icon -->
                         <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
                             <circle cx="12" cy="12" r="4"></circle>
@@ -161,59 +165,49 @@
         }, 3000);
     };
 
-    // Unified Theme Switcher
+    // Nút sáng/tối 2 trạng thái: "theo máy" (không lưu gì) và "khác máy" (lưu 'light'/'dark').
+    // Chọn đúng bằng cài đặt của máy = quay về theo máy (xoá lựa chọn), để sau này máy đổi thì trang đổi theo.
     (function () {
-        const toggleBtn = document.getElementById('theme-toggle');
-        if (!toggleBtn) return;
-        
-        const sunIcon = toggleBtn.querySelector('.sun-icon');
-        const moonIcon = toggleBtn.querySelector('.moon-icon');
-        
-        function updateToggleIcons(isDark) {
-            if (isDark) {
-                sunIcon.style.display = 'block';
-                moonIcon.style.display = 'none';
-            } else {
-                sunIcon.style.display = 'none';
-                moonIcon.style.display = 'block';
+        var root = document.documentElement;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var system = matchMedia('(prefers-color-scheme: dark)');
+        var toggleBtn = document.getElementById('theme-toggle');
+
+        function saved() {
+            try { return localStorage.getItem('site-theme'); } catch (e) { return null; }
+        }
+        function wanted() {
+            var s = saved();
+            return s ? s === 'dark' : system.matches;
+        }
+        function apply(dark, notify) {
+            root.classList.toggle('dark-theme', dark);
+            document.body.classList.toggle('dark-theme', dark);
+            meta.content = dark ? 'dark' : 'light';
+            if (toggleBtn) {
+                toggleBtn.querySelector('.sun-icon').style.display = dark ? 'block' : 'none';
+                toggleBtn.querySelector('.moon-icon').style.display = dark ? 'none' : 'block';
+                toggleBtn.setAttribute('aria-label', dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
             }
+            // Báo bản đồ đổi lớp nền theo
+            if (notify) window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: dark ? 'dark' : 'light' } }));
+        }
+        function choose(dark, notify) {
+            try {
+                if (dark === system.matches) localStorage.removeItem('site-theme');
+                else localStorage.setItem('site-theme', dark ? 'dark' : 'light');
+            } catch (e) {}
+            apply(dark, notify);
         }
 
-        let isDark = document.documentElement.classList.contains('dark-theme');
-        updateToggleIcons(isDark);
-
-        toggleBtn.addEventListener('click', function () {
-            isDark = !isDark;
-            if (isDark) {
-                document.documentElement.classList.add('dark-theme');
-                document.body.classList.add('dark-theme');
-                localStorage.setItem('site-theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark-theme');
-                document.body.classList.remove('dark-theme');
-                localStorage.setItem('site-theme', 'light');
-            }
-            updateToggleIcons(isDark);
-
-            // Notify maps to synchronize
-            window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: isDark ? 'dark' : 'light' } }));
-        });
-        
-        // Sync back if map selector switches it
-        window.addEventListener('map-theme-changed', function(e) {
-            const mapTheme = e.detail.theme;
-            isDark = (mapTheme === 'dark');
-            if (isDark) {
-                document.documentElement.classList.add('dark-theme');
-                document.body.classList.add('dark-theme');
-                localStorage.setItem('site-theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark-theme');
-                document.body.classList.remove('dark-theme');
-                localStorage.setItem('site-theme', 'light');
-            }
-            updateToggleIcons(isDark);
-        });
+        apply(wanted(), false);
+        if (toggleBtn) toggleBtn.addEventListener('click', function () { choose(!root.classList.contains('dark-theme'), true); });
+        // Nút chọn kiểu bản đồ (trang chủ) cũng đổi giao diện
+        window.addEventListener('map-theme-changed', function (e) { choose(e.detail.theme === 'dark', false); });
+        // Máy đổi sáng/tối (vd. tự đổi theo giờ): chỉ theo khi người dùng chưa chọn riêng
+        system.addEventListener('change', function () { if (!saved()) apply(system.matches, true); });
+        // Đổi ở tab khác
+        window.addEventListener('storage', function (e) { if (e.key === 'site-theme') apply(wanted(), true); });
     })();
 
     @if (TempData["Success"] != null)

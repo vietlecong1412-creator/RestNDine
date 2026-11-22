@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DACS.Services
 {
-    public record SentimentCounts(int Positive, int Neutral, int Negative);
-
-    public record AiSummaryView(string Summary, bool FromCache);
-
     public enum HelpfulVoteStatus
     {
         Success,
@@ -20,58 +16,20 @@ namespace DACS.Services
     public record HelpfulVoteResult(HelpfulVoteStatus Status, int HelpfulCount = 0);
 
     /// <summary>
-    /// Nghiệp vụ bình luận, vote "Hữu ích" và tóm tắt AI, dùng chung cho web (MVC) và API mobile.
+    /// Nghiệp vụ bình luận và vote "Hữu ích", dùng chung cho web (MVC) và API mobile.
     /// Các controller chỉ còn lo kiểm tra quyền xem địa điểm và định dạng response.
     /// </summary>
     public class PlaceReviewService
     {
         private readonly ApplicationDbContext _context;
-        private readonly IAiSummaryService _aiSummaryService;
+        private readonly IReviewAnalysisQueue _analysis;
         private readonly Repositories.IPlaceRepository _repo;
 
-        public PlaceReviewService(ApplicationDbContext context, IAiSummaryService aiSummaryService, Repositories.IPlaceRepository repo)
+        public PlaceReviewService(ApplicationDbContext context, IReviewAnalysisQueue analysis, Repositories.IPlaceRepository repo)
         {
             _context = context;
-            _aiSummaryService = aiSummaryService;
+            _analysis = analysis;
             _repo = repo;
-        }
-
-        public static bool IsAiCacheValid(Place place) =>
-            !string.IsNullOrEmpty(place.AiSummaryCache)
-            && place.AiSummaryCacheUpdatedAt.HasValue
-            && (!place.Comments.Any()
-                || place.Comments.Max(c => c.CreatedAt) <= place.AiSummaryCacheUpdatedAt.Value);
-
-        public static SentimentCounts CountSentiment(IEnumerable<PlaceComment> comments)
-        {
-            int positive = 0, neutral = 0, negative = 0;
-            foreach (var c in comments)
-            {
-                if (c.Rating >= 4) positive++;
-                else if (c.Rating == 3) neutral++;
-                else negative++;
-            }
-            return new SentimentCounts(positive, neutral, negative);
-        }
-
-        /// <param name="place">Place đang được DbContext theo dõi, đã nạp Comments.</param>
-        public async Task<AiSummaryView> GetAiSummaryAsync(Place place, bool forceRefresh)
-        {
-            if (!forceRefresh && IsAiCacheValid(place))
-                return new AiSummaryView(place.AiSummaryCache!, true);
-
-            var reviews = place.Comments.Select(c => (c.Content, c.Rating, c.CreatedAt));
-            var result = await _aiSummaryService.SummarizeReviewsAsync(place.Name, reviews);
-
-            // Bản dự phòng không lưu vào DB để lần sau còn phân tích lại
-            if (result.IsFinal)
-            {
-                place.AiSummaryCache = result.Summary;
-                place.AiSummaryCacheUpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-            }
-
-            return new AiSummaryView(result.Summary, false);
         }
 
         /// <param name="place">Place đang được DbContext theo dõi.</param>
@@ -88,11 +46,10 @@ namespace DACS.Services
             };
             _context.PlaceComments.Add(comment);
 
-            // Có bình luận mới thì tóm tắt AI cũ không còn đúng
-            place.AiSummaryCache = null;
-            place.AiSummaryCacheUpdatedAt = null;
-
             await _context.SaveChangesAsync();
+
+            // AI chấm bình luận mới và viết lại tóm tắt ở nền (bản cũ vẫn hiện trong lúc chờ)
+            _analysis.Enqueue(place.Id);
 
             // Điểm gộp và số đánh giá trên danh sách/bản đồ đổi theo bình luận mới
             _repo.InvalidatePlaceCaches();

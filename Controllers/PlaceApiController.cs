@@ -243,36 +243,31 @@ namespace DACS.Controllers
         }
 
         // GET: /api/places/5/ai-summary
+        // Bản phân tích AI đã lưu (ai/batch_analyze.py hoặc dịch vụ AI ghi vào Places.AiAnalysisJson).
+        // pending = có bình luận mới chưa được phân tích (dịch vụ AI đang xử lý hoặc chưa chạy).
         [HttpGet("{id}/ai-summary")]
-        public async Task<IActionResult> GetAiSummary(int id, [FromQuery] bool forceRefresh = false)
+        public async Task<IActionResult> GetAiSummary(int id)
         {
-            var place = await _context.Places
-                .Include(p => p.Comments)
-                .FirstOrDefaultAsync(p => p.Id == id);
-
+            var place = await _context.Places.AsNoTracking()
+                .Where(p => p.Id == id)
+                .Select(p => new Place { Id = p.Id, IsApproved = p.IsApproved, OwnerId = p.OwnerId,
+                    AiAnalysisJson = p.AiAnalysisJson, AiAnalyzedAt = p.AiAnalyzedAt })
+                .FirstOrDefaultAsync();
             var currentUser = await GetCurrentUserAsync();
             if (place == null || !PlaceAccess.CanView(place, currentUser))
                 return NotFound(new { success = false, message = "Không tìm thấy địa điểm." });
 
-            // Chỉ chủ địa điểm và Admin được yêu cầu phân tích lại
-            forceRefresh = forceRefresh && PlaceAccess.CanManage(place, currentUser);
-
-            var ai = await _reviews.GetAiSummaryAsync(place, forceRefresh);
-            var sentiment = PlaceReviewService.CountSentiment(place.Comments);
-
+            // Bình luận chỉ chấm sao (không có chữ) không qua bộ phân loại (ai/pipeline.py: LEN(Content) >= 2) nên không tính.
+            var pending = await _context.PlaceComments.AnyAsync(c => c.PlaceId == id && c.AnalyzedAt == null
+                && c.Content != null && c.Content.Length >= 2);
             return Ok(new
             {
                 success = true,
-                summary = ai.Summary,
-                isCached = ai.FromCache,
-                updatedAt = place.AiSummaryCacheUpdatedAt,
-                sentimentStats = new
-                {
-                    positive = sentiment.Positive,
-                    neutral = sentiment.Neutral,
-                    negative = sentiment.Negative,
-                    total = place.Comments.Count
-                }
+                analysis = string.IsNullOrEmpty(place.AiAnalysisJson)
+                    ? (System.Text.Json.JsonElement?)null
+                    : System.Text.Json.JsonDocument.Parse(place.AiAnalysisJson).RootElement.Clone(),
+                updatedAt = place.AiAnalyzedAt,
+                pending
             });
         }
 

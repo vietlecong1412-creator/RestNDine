@@ -1,0 +1,14 @@
+# Môi trường ai/.venv (Python 3.10, GPU NVIDIA):
+#   python -m venv ai/.venv
+#   ai/.venv/Scripts/pip install torch --index-url https://download.pytorch.org/whl/cu128
+#   ai/.venv/Scripts/pip install -r ai/requirements.txt
+# Thêm Ollama (https://ollama.com) và: ollama pull qwen3.5:4b
+sentence-transformers
+transformers
+peft
+scikit-learn
+numpy
+fastapi
+uvicorn[standard]
+httpx
+pyodbc

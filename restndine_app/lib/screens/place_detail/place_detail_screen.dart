@@ -357,11 +357,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             box(_Section(title: 'Giới thiệu ngắn', child: ExpandableText(d.googleSummary!, maxLines: 4))),
           box(Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-            child: AiSummaryCard(
-              placeId: p.id,
-              initialSummaryCache: p.aiSummaryCache,
-              canRefresh: auth.user?.isAdmin == true || isOwner,
-            ),
+            child: AiSummaryCard(analysis: d.ai),
           )),
           if (p.hasValidLocation)
             box(_Section(

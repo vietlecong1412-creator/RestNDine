@@ -1,0 +1,82 @@
+@model DACS.Helpers.AiAnalysis?
+@* Thẻ "Tóm tắt đánh giá AI": tóm tắt, điểm cộng/trừ kèm câu gốc, tỷ lệ cảm xúc và khía cạnh *@
+@{
+    var a = Model;
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+@if (a == null)
+{
+    <p class="text-muted mb-0">Hiện chưa đủ thông tin để tóm tắt.</p>
+}
+else
+{
+    <div class="ai-box">
+        @if (a.IsStale)
+        {
+            <p class="ai-stale">⚠ Các bài đánh giá đều đã hơn 2 năm, thông tin có thể không còn đúng.</p>
+        }
+        <p class="ai-summary-text">@a.Summary</p>
+        @if (a.Trends.Count > 0)
+        {
+            <div class="ai-trends">
+                <div class="ai-point-title">12 tháng gần đây</div>
+                @foreach (var t in a.Trends.Take(3))
+                {
+                    <div class="ai-trend @(t.Up ? "up" : "down")"><span class="ai-trend-icon">@(t.Up ? "↗" : "↘")</span>@t.Text</div>
+                }
+            </div>
+        }
+
+        <div class="ai-sent-bar" role="img" aria-label="Tích cực @a.SentimentPct.Pos%, trung lập @a.SentimentPct.Neu%, tiêu cực @a.SentimentPct.Neg%">
+            <span class="pos" style="width:@(a.SentimentPct.Pos)%"></span>
+            <span class="neu" style="width:@(a.SentimentPct.Neu)%"></span>
+            <span class="neg" style="width:@(a.SentimentPct.Neg)%"></span>
+        </div>
+        <div class="ai-sent-legend">
+            <span><i class="pos"></i>Tích cực @a.SentimentPct.Pos%</span>
+            <span><i class="neu"></i>Trung lập @a.SentimentPct.Neu%</span>
+            <span><i class="neg"></i>Tiêu cực @a.SentimentPct.Neg%</span>
+            <span class="ms-auto">@a.ReviewCount.ToString("N0", vn) bài@(a.PeriodText != null ? $" ({a.PeriodText})" : "")</span>
+        </div>
+
+        <div class="ai-points">
+            @foreach (var (list, cls, icon, title) in new[] { (a.Pros, "pro", "✓", "Điểm cộng"), (a.Cons, "con", "✕", "Điểm trừ") })
+            {
+                if (list.Count == 0) { continue; }
+                <div class="ai-point-col">
+                    <div class="ai-point-title">@title</div>
+                    @foreach (var p in list)
+                    {
+                        <details class="ai-point @cls">
+                            <summary><span class="ai-point-icon">@icon</span>@p.Text</summary>
+                            @foreach (var qid in p.Quotes)
+                            {
+                                var q = a.Quote(qid);
+                                if (q != null) { <blockquote>“@q.Text”@if (q.Support > 1) { <small> · @q.Support khách nói tương tự</small> }</blockquote> }
+                            }
+                        </details>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (a.Aspects.Count > 0)
+        {
+            <div class="ai-aspects">
+                @foreach (var asp in a.Aspects.Take(6))
+                {
+                    <div class="ai-aspect">
+                        <span class="ai-aspect-label">@asp.Label</span>
+                        <span class="ai-aspect-bar"><span class="pos" style="width:@(asp.PosPct)%"></span><span class="neg" style="width:@(asp.NegPct)%"></span></span>
+                        <span class="ai-aspect-num" title="@asp.Mentions lượt nhắc">@asp.PosPct% khen</span>
+                    </div>
+                }
+            </div>
+        }
+        <div class="ai-foot">
+            Phân loại: Vietnamese_Embedding_v2 (fine-tune) · Tóm tắt: @(a.ByLlm ? "Qwen3.5-4B" : "trích câu tự động")
+            @if (a.Suspicious > 0) { <text> · đã giảm trọng số @a.Suspicious bài có dấu hiệu bất thường</text> }
+            @if (a.AnalyzedAt.HasValue) { <text> · cập nhật @a.AnalyzedAt.Value.AddHours(7).ToString("dd/MM/yyyy")</text> }
+        </div>
+    </div>
+}

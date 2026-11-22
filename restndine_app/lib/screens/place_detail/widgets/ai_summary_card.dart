@@ -1,357 +1,198 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../config/app_theme.dart';
-import '../../../models/ai_summary_model.dart';
-import '../../../services/api_exception.dart';
-import '../../../services/place_service.dart';
+import '../../../models/place_detail.dart';
 import '../../../utils/formatters.dart';
-import '../../../widgets/common.dart';
 
-class AiSummaryCard extends StatefulWidget {
-  final int placeId;
-  final String? initialSummaryCache;
+/// Thẻ "Tóm tắt AI": tóm tắt, tỷ lệ cảm xúc, điểm cộng / điểm trừ (bấm để xem câu gốc), khía cạnh.
+/// Dữ liệu đã được phân tích sẵn trên máy chủ (ai/), đi kèm GET /api/places/{id}.
+class AiSummaryCard extends StatelessWidget {
+  final AiAnalysis? analysis;
 
-  /// Chỉ chủ địa điểm và Admin được yêu cầu phân tích lại.
-  final bool canRefresh;
+  const AiSummaryCard({super.key, required this.analysis});
 
-  const AiSummaryCard({
-    super.key,
-    required this.placeId,
-    this.initialSummaryCache,
-    this.canRefresh = false,
-  });
-
-  @override
-  State<AiSummaryCard> createState() => _AiSummaryCardState();
-}
-
-class _AiSummaryCardState extends State<AiSummaryCard> {
-  static const _collapsedHeight = 168.0;
-
-  /// Bản có sẵn trả về gần như ngay; quá mốc này là server đang chạy PhoBERT.
-  static const _slowAfter = Duration(seconds: 3);
-
-  final PlaceService _placeService = PlaceService();
-  AiSummaryModel? _summaryData;
-  bool _isLoading = false;
-  bool _isSlow = false;
-  String? _error;
-  bool _expanded = false;
-  Timer? _slowTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchSummary(forceRefresh: false);
-  }
-
-  @override
-  void dispose() {
-    _slowTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _fetchSummary({bool forceRefresh = false}) async {
-    setState(() {
-      _isLoading = true;
-      _isSlow = false;
-      _error = null;
-    });
-    _slowTimer?.cancel();
-    _slowTimer = Timer(_slowAfter, () {
-      if (mounted && _isLoading) setState(() => _isSlow = true);
-    });
-
-    AiSummaryModel? data;
-    String? error;
-    try {
-      data = await _placeService.getAiSummary(widget.placeId, forceRefresh: forceRefresh);
-    } on ApiException catch (e) {
-      error = e.message;
-    }
-    _slowTimer?.cancel();
-    if (!mounted) return;
-    setState(() {
-      if (data != null) _summaryData = data;
-      _error = error;
-      _isLoading = false;
-    });
-  }
+  static const _pos = Color(0xFF22C55E);
+  static const _neu = Color(0xFFEAB308);
+  static const _neg = Color(0xFFEF4444);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final a = analysis;
+
     return Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.aiContainer,
+        color: colors.card,
         borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-        border: Border.all(color: colors.ai.withValues(alpha: 0.18)),
+        border: Border.all(color: context.scheme.primary.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, widget.canRefresh ? 4 : 16, 0),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+          Row(
+            children: [
+              const Text('✨', style: TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Tóm tắt AI', style: context.text.titleMedium!.copyWith(fontWeight: FontWeight.w800))),
+              if (a != null)
+                Text('${formatThousands(a.reviewCount)} bài${a.periodText != null ? ' · ${a.periodText!.split(',').first}' : ''}',
+                    style: context.text.bodySmall!.copyWith(color: colors.textMuted)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (a == null)
+            Text('Hiện chưa đủ thông tin để tóm tắt.',
+                style: context.text.bodyMedium!.copyWith(color: colors.textMuted))
+          else ...[
+            if (a.stale) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: _neu.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+                child: Text('⚠ Các bài đánh giá đều đã hơn 2 năm, thông tin có thể không còn đúng.',
+                    style: context.text.bodySmall),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Text(a.summary, style: context.text.bodyMedium!.copyWith(height: 1.5)),
+            if (a.trends.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('12 tháng gần đây',
+                  style: context.text.labelLarge!.copyWith(color: colors.textSecondary, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              for (final t in a.trends.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Tóm tắt từ AI', style: context.text.titleMedium),
-                      Text('Phân tích cảm xúc từ đánh giá của khách', style: context.text.bodySmall),
+                      Icon(t.up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                          size: 18, color: t.up ? _pos : _neg),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(t.text, style: context.text.bodyMedium)),
                     ],
                   ),
                 ),
-                if (widget.canRefresh)
-                  IconButton(
-                    tooltip: 'Phân tích lại',
-                    icon: Icon(Icons.refresh_rounded, color: colors.ai),
-                    onPressed: _isLoading ? null : () => _fetchSummary(forceRefresh: true),
-                  ),
+            ],
+            const SizedBox(height: 12),
+            _bar([(a.posPct, _pos), (a.neuPct, _neu), (a.negPct, _neg)], height: 10, track: colors.field),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 12,
+              runSpacing: 2,
+              children: [
+                _legend(context, _pos, 'Tích cực ${a.posPct}%'),
+                _legend(context, _neu, 'Trung lập ${a.neuPct}%'),
+                _legend(context, _neg, 'Tiêu cực ${a.negPct}%'),
               ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _isLoading ? _buildLoadingState(context) : _buildContent(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContent(BuildContext context) {
-    final data = _summaryData;
-    final summary = (data != null && data.summary.trim().isNotEmpty)
-        ? data.summary
-        : widget.initialSummaryCache?.trim() ?? '';
-
-    // Lỗi mạng/quá hạn khác với "chưa có tóm tắt": cho thử lại thay vì báo thiếu đánh giá
-    if (summary.isEmpty && _error != null) {
-      return Column(
-        key: const ValueKey('error'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _error!,
-            style: context.text.bodyMedium!.copyWith(color: context.colors.textSecondary),
-          ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: () => _fetchSummary(),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Thử lại'),
-            style: TextButton.styleFrom(
-              foregroundColor: context.colors.ai,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 36),
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (summary.isEmpty) {
-      return Text(
-        widget.canRefresh
-            ? 'Chưa có bản tóm tắt. Nhấn nút làm mới để AI phân tích đánh giá của khách.'
-            : 'Chưa đủ đánh giá để AI tóm tắt. Hãy là người đầu tiên chia sẻ trải nghiệm!',
-        style: context.text.bodyMedium!.copyWith(color: context.colors.textSecondary),
-      );
-    }
-
-    final stats = data?.sentimentStats;
-    final long = summary.length > 380;
-
-    return Column(
-      key: const ValueKey('content'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (stats != null && stats.total > 0) ...[
-          _buildSentimentBreakdown(context, stats),
-          const SizedBox(height: 16),
-        ],
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          alignment: Alignment.topCenter,
-          child: !long || _expanded
-              ? _markdown(context, summary)
-              : ShaderMask(
-                  shaderCallback: (rect) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.6, 1],
-                    colors: [Colors.black, Colors.transparent],
-                  ).createShader(rect),
-                  blendMode: BlendMode.dstIn,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: _collapsedHeight),
-                    child: ClipRect(
-                      child: SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: _markdown(context, summary),
+            if (a.pros.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _PointList(title: 'Điểm cộng', points: a.pros, icon: Icons.check_rounded, color: _pos),
+            ],
+            if (a.cons.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _PointList(title: 'Điểm trừ', points: a.cons, icon: Icons.close_rounded, color: _neg),
+            ],
+            if (a.aspects.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              for (final asp in a.aspects.take(6))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 104, child: Text(asp.label, style: context.text.bodySmall)),
+                      Expanded(child: _bar([(asp.posPct, _pos), (asp.negPct, _neg)], height: 8, track: colors.field)),
+                      SizedBox(
+                        width: 72,
+                        child: Text('${asp.posPct}% khen',
+                            textAlign: TextAlign.right,
+                            style: context.text.bodySmall!.copyWith(color: colors.textSecondary)),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-        ),
-        if (long)
-          TextButton(
-            onPressed: () => setState(() => _expanded = !_expanded),
-            style: TextButton.styleFrom(
-              foregroundColor: context.colors.ai,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 36),
-            ),
-            child: Text(_expanded ? 'Thu gọn' : 'Xem toàn bộ tóm tắt'),
-          ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Icon(Icons.memory_rounded, size: 14, color: context.colors.textMuted),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                _footerText(data),
-                style: context.text.bodySmall!.copyWith(color: context.colors.textMuted, fontSize: 11.5),
-              ),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              'Phân loại: Vietnamese_Embedding_v2 · Tóm tắt: ${a.byLlm ? 'Qwen3.5-4B' : 'trích câu tự động'}'
+              '${a.suspicious > 0 ? ' · đã giảm trọng số ${a.suspicious} bài có dấu hiệu bất thường' : ''}',
+              style: context.text.labelSmall!.copyWith(color: colors.textMuted),
             ),
           ],
-        ),
-      ],
-    );
-  }
-
-  String _footerText(AiSummaryModel? data) {
-    final updated = data?.updatedAt;
-    if (data != null && !data.isCached) return 'Phân tích bởi PhoBERT · vừa cập nhật';
-    if (updated != null) return 'Phân tích bởi PhoBERT · cập nhật ${timeAgo(updated).toLowerCase()}';
-    return 'Phân tích bởi PhoBERT';
-  }
-
-  Widget _markdown(BuildContext context, String data) {
-    final text = context.text;
-    final colors = context.colors;
-    final body = text.bodyMedium!.copyWith(height: 1.55, color: colors.textPrimary);
-    return MarkdownBody(
-      data: data,
-      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-        p: body,
-        listBullet: body,
-        strong: body.copyWith(fontWeight: FontWeight.w700),
-        h1: text.titleMedium,
-        h2: text.titleMedium,
-        h3: text.titleSmall!.copyWith(fontSize: 15),
-        h3Padding: const EdgeInsets.only(top: 6),
-        blockSpacing: 10,
+        ],
       ),
     );
   }
 
-  Widget _buildSentimentBreakdown(BuildContext context, SentimentStats stats) {
-    final colors = context.colors;
-    final segments = [
-      (stats.positive, stats.positivePercentage, colors.success, 'Tích cực'),
-      (stats.neutral, stats.neutralPercentage, colors.star, 'Trung tính'),
-      (stats.negative, stats.negativePercentage, colors.danger, 'Tiêu cực'),
-    ];
-
-    final visible = [for (final s in segments) if (s.$1 > 0) s];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 10,
-            child: Row(
-              // stretch: các đoạn màu không có con nên phải được kéo đủ chiều cao 10px
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < visible.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 3),
-                  Expanded(flex: visible[i].$1, child: ColoredBox(color: visible[i].$3)),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 14,
-          runSpacing: 6,
+  static Widget _bar(List<(int, Color)> parts, {required double height, required Color track}) {
+    final rest = 100 - parts.fold<int>(0, (s, p) => s + p.$1);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Row(
           children: [
-            for (final (_, pct, color, label) in segments)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$label ${pct.toStringAsFixed(0)}%',
-                    style: context.text.labelMedium!.copyWith(color: colors.textSecondary),
-                  ),
-                ],
-              ),
+            for (final (pct, color) in parts)
+              if (pct > 0) Expanded(flex: pct, child: ColoredBox(color: color)),
+            if (rest > 0) Expanded(flex: rest, child: ColoredBox(color: track)),
           ],
         ),
-        // Phần chữ bên dưới do PhoBERT đọc nội dung các đánh giá gần nhất nên tỉ lệ có thể khác
-        const SizedBox(height: 6),
-        Text(
-          'Theo số sao của tất cả ${stats.total} đánh giá',
-          style: context.text.bodySmall!.copyWith(color: colors.textMuted, fontSize: 11.5),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildLoadingState(BuildContext context) {
+  static Widget _legend(BuildContext context, Color color, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(text, style: context.text.bodySmall!.copyWith(color: context.colors.textSecondary)),
+        ],
+      );
+}
+
+class _PointList extends StatelessWidget {
+  final String title;
+  final List<AiPoint> points;
+  final IconData icon;
+  final Color color;
+
+  const _PointList({required this.title, required this.points, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
-      key: const ValueKey('loading'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SkeletonPulse(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SkeletonBox(height: 10, radius: 99),
-              SizedBox(height: 16),
-              SkeletonBox(height: 12),
-              SizedBox(height: 8),
-              SkeletonBox(height: 12),
-              SizedBox(height: 8),
-              SkeletonBox(width: 180, height: 12),
-            ],
+        Text(title, style: context.text.labelLarge!.copyWith(color: colors.textSecondary, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        for (final p in points)
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.fromLTRB(28, 0, 0, 8),
+              leading: Icon(icon, color: color, size: 20),
+              minTileHeight: 36,
+              title: Text(p.text, style: context.text.bodyMedium),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final q in p.quotes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('“$q',
+                        style: context.text.bodySmall!.copyWith(fontStyle: FontStyle.italic, color: colors.textSecondary)),
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (_isSlow) ...[
-          const SizedBox(height: 14),
-          Text(
-            'AI đang đọc và phân tích đánh giá của khách. Lần đầu có thể mất khoảng nửa phút…',
-            style: context.text.bodySmall!.copyWith(color: context.colors.textSecondary),
-          ),
-        ],
       ],
     );
   }

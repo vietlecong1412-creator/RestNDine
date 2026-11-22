@@ -43,7 +43,9 @@
 .pp-tabs { position: sticky; top: 0; z-index: 2; display: flex; background: var(--pp-bg); border-bottom: 1px solid var(--pp-line); overflow-x: auto; scrollbar-width: none; }
 .pp-tab { flex: 1 0 auto; background: none; border: 0; padding: 12px 14px; font-weight: 500; color: var(--pp-muted);
   border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
-.pp-tab.active { color: var(--pp-accent); border-bottom-color: var(--pp-accent); }
+/* Kiểu tab đang chọn lấy từ aria-selected để giao diện luôn khớp với trạng thái trình đọc màn hình đọc */
+.pp-tab[aria-selected="true"] { color: var(--pp-accent); border-bottom-color: var(--pp-accent); }
+.pp-tab-body:focus-visible { outline: 2px solid var(--pp-accent); outline-offset: -2px; }
 
 .pp-section { padding: 14px 18px; border-bottom: 1px solid var(--pp-line); }
 .pp-h3 { font-size: 1rem; font-weight: 500; margin: 0 0 10px; }

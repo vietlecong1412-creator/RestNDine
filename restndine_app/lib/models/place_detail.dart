@@ -164,6 +164,7 @@ class PlaceDetail {
   final List<(String, String, String?)> photos; // (ảnh lớn, ảnh nhỏ, nhóm)
   final List<ReviewModel> reviewPreview;
   final bool isSaved;
+  final AiAnalysis? ai;
 
   const PlaceDetail({
     this.weeklyHours = const [],
@@ -187,6 +188,7 @@ class PlaceDetail {
     this.photos = const [],
     this.reviewPreview = const [],
     this.isSaved = false,
+    this.ai,
   });
 
   static String? _s(dynamic v) {
@@ -269,6 +271,136 @@ class PlaceDetail {
         for (final r in (j['reviewPreview'] as List? ?? const [])) ReviewModel.fromJson(r as Map<String, dynamic>),
       ],
       isSaved: j['isSaved'] == true,
+      ai: AiAnalysis.fromJson(j['aiAnalysis']),
     );
+  }
+}
+
+/// Một ý điểm cộng / điểm trừ do AI viết, kèm câu gốc làm bằng chứng.
+class AiPoint {
+  final String text;
+  final List<String> quotes;
+
+  const AiPoint(this.text, this.quotes);
+}
+
+/// Tỷ lệ khen / chê của một khía cạnh ("Dịch vụ": 80% khen, 12% chê, 140 lượt nhắc).
+class AiAspect {
+  final String label;
+  final int mentions;
+  final int posPct;
+  final int negPct;
+
+  const AiAspect(this.label, this.mentions, this.posPct, this.negPct);
+}
+
+/// Phân tích AI của địa điểm (Places.AiAnalysisJson: Vietnamese_Embedding_v2 phân loại + Qwen3.5-4B tóm tắt).
+class AiAnalysis {
+  final int reviewCount;
+  final int posPct;
+  final int neuPct;
+  final int negPct;
+  final String summary;
+  final List<AiPoint> pros;
+  final List<AiPoint> cons;
+  final List<AiAspect> aspects;
+  final bool byLlm;
+  final DateTime? analyzedAt;
+
+  /// Số bài có dấu hiệu bất thường đã bị giảm trọng số.
+  final int suspicious;
+
+  /// Khoảng thời gian các bài, ví dụ "2019–2026, phần lớn trong 2 năm gần đây" (null nếu không rõ).
+  final String? periodText;
+
+  /// Không có bài nào trong 2 năm gần đây: thông tin có thể không còn đúng.
+  final bool stale;
+
+  /// Thay đổi trong 12 tháng gần đây so với trước đó.
+  final List<AiTrend> trends;
+
+  const AiAnalysis({
+    required this.reviewCount,
+    required this.posPct,
+    required this.neuPct,
+    required this.negPct,
+    required this.summary,
+    this.pros = const [],
+    this.cons = const [],
+    this.aspects = const [],
+    this.byLlm = false,
+    this.analyzedAt,
+    this.suspicious = 0,
+    this.periodText,
+    this.stale = false,
+    this.trends = const [],
+  });
+
+  static AiAnalysis? fromJson(dynamic j) {
+    if (j is! Map || '${j['summary'] ?? ''}'.trim().isEmpty) return null;
+    // Câu gốc kèm số khách nói tương tự: “…” (12 khách)
+    final quotes = <String, String>{
+      for (final q in (j['quotes'] as List? ?? const []))
+        if (q is Map)
+          '${q['id']}': '${q['text'] ?? ''}${((q['support'] as num?)?.toInt() ?? 1) > 1 ? '”  · ${q['support']} khách nói tương tự' : '”'}',
+    };
+    List<AiPoint> points(dynamic list) => [
+          for (final p in (list as List? ?? const []))
+            if (p is Map)
+              AiPoint('${p['text'] ?? ''}', [
+                for (final id in (p['quotes'] as List? ?? const []))
+                  if (quotes['$id'] != null) quotes['$id']!,
+              ]),
+        ];
+    final pct = j['sentimentPct'] is Map ? j['sentimentPct'] as Map : const {};
+    int n(dynamic v) => (v as num?)?.toInt() ?? 0;
+    final per = j['period'] is Map ? j['period'] as Map : null;
+    return AiAnalysis(
+      reviewCount: n(j['reviewCount']),
+      posPct: n(pct['pos']),
+      neuPct: n(pct['neu']),
+      negPct: n(pct['neg']),
+      summary: '${j['summary']}'.trim(),
+      pros: points(j['pros']),
+      cons: points(j['cons']),
+      aspects: [
+        for (final a in (j['aspects'] as List? ?? const []))
+          if (a is Map) AiAspect('${a['label'] ?? ''}', n(a['mentions']), n(a['posPct']), n(a['negPct'])),
+      ],
+      byLlm: j['generatedBy'] != null && j['generatedBy'] != 'extractive',
+      analyzedAt: parseServerDate(j['analyzedAt']),
+      suspicious: n(j['suspicious']),
+      periodText: per == null
+          ? null
+          : (n(per['fromYear']) == n(per['toYear']) ? 'năm ${n(per['toYear'])}' : '${n(per['fromYear'])}–${n(per['toYear'])}') +
+              (n(per['recent2yPct']) >= 50 ? ', phần lớn trong 2 năm gần đây' : ''),
+      stale: per != null && n(per['recent2y']) == 0,
+      trends: [
+        for (final t in (j['trends'] as List? ?? const []))
+          if (t is Map) AiTrend.fromJson(t, n),
+      ],
+    );
+  }
+}
+
+/// Một thay đổi trong 12 tháng gần đây (khía cạnh hoặc cảm nhận chung).
+class AiTrend {
+  final bool up;
+  final String text;
+
+  const AiTrend(this.up, this.text);
+
+  factory AiTrend.fromJson(Map t, int Function(dynamic) n) {
+    final up = t['direction'] == 'up';
+    final all = t['key'] == 'overall';
+    final label = '${t['label'] ?? ''}';
+    final text = all
+        ? (up
+            ? 'Khách hài lòng hơn trước (khen ${n(t['recentPosPct'])}%, trước đó ${n(t['olderPosPct'])}%)'
+            : 'Khách kém hài lòng hơn trước (chê ${n(t['recentNegPct'])}%, trước đó ${n(t['olderNegPct'])}%)')
+        : (up
+            ? '$label được khen nhiều hơn (khen ${n(t['recentPosPct'])}%, trước đó ${n(t['olderPosPct'])}%)'
+            : '$label bị chê nhiều hơn (chê ${n(t['recentNegPct'])}%, trước đó ${n(t['olderNegPct'])}%)');
+    return AiTrend(up, text);
   }
 }

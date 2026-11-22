@@ -41,21 +41,6 @@ namespace DACS.Controllers
             var place = await _repo.GetByIdAsync(id);
             if (place == null || !PlaceAccess.CanView(place, User)) return NotFound();
 
-            // ── AI Summary Cache Logic ──
-            if (PlaceReviewService.IsAiCacheValid(place))
-            {
-                ViewBag.AiSummary = place.AiSummaryCache;
-                var sentiment = PlaceReviewService.CountSentiment(place.Comments);
-                ViewBag.ChartPositive = sentiment.Positive;
-                ViewBag.ChartNeutral  = sentiment.Neutral;
-                ViewBag.ChartNegative = sentiment.Negative;
-            }
-            else
-            {
-                // Gán null để thông báo giao diện tiến hành gọi AJAX tải ngầm bất đồng bộ
-                ViewBag.AiSummary = null;
-            }
-
             // ── Truyền danh sách commentId mà user hiện tại đã vote xuống View ──
             var currentUserId = _userManager.GetUserId(User);
             if (currentUserId != null)
@@ -73,29 +58,6 @@ namespace DACS.Controllers
             }
 
             return View(place);
-        }
-
-        // ─────────────────────────────────────
-        // GET: /Place/GetAiSummary
-        // ─────────────────────────────────────
-        [HttpGet]
-        public async Task<IActionResult> GetAiSummary(int placeId, bool forceRefresh = false)
-        {
-            var place = await _repo.GetByIdAsync(placeId);
-            if (place == null || !PlaceAccess.CanView(place, User))
-                return Json(new { success = false, message = "Không tìm thấy địa điểm." });
-
-            // Chỉ chủ địa điểm và Admin được yêu cầu phân tích lại
-            forceRefresh = forceRefresh && PlaceAccess.CanManage(place, User);
-
-            var ai = await _reviews.GetAiSummaryAsync(place, forceRefresh);
-            var sentiment = PlaceReviewService.CountSentiment(place.Comments);
-            return Json(new
-            {
-                success = true,
-                html = SafeMarkdown.ToHtml(ai.Summary),
-                chartData = new { positive = sentiment.Positive, neutral = sentiment.Neutral, negative = sentiment.Negative }
-            });
         }
 
         // ─────────────────────────────────────

@@ -209,8 +209,6 @@ namespace DACS.Services
                 place.OpeningHours,
                 place.Website,
                 place.OwnerId,
-                place.AiSummaryCache,
-                place.AiSummaryCacheUpdatedAt,
                 Categories = place.Categories.Select(c => new { c.Id, c.Name, c.Slug, c.Icon }).ToList(),
                 Images = images,
                 FallbackImage = PlaceFallbackImage.Url(place),

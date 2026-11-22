@@ -27,3 +27,12 @@ venv/
 # ==========================================
 comments_dataset.csv
 App_Data/
+
+# AI chạy trên máy (môi trường, dữ liệu xuất và mô hình đã huấn luyện)
+ai/.venv/
+ai/data/
+ai/models/
+ai/*.log
+ai/eval/
+ai/logs/
+ai/logs_*.txt

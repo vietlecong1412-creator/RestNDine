@@ -149,7 +149,11 @@ builder.Services.AddResponseCompression(options =>
 });
 
 builder.Services.AddScoped<IPlaceRepository, PlaceRepository>();
-builder.Services.AddScoped<IAiSummaryService, LocalAiSummaryService>();
+// AI chạy trên máy (ai/service.py): bình luận mới -> hàng đợi nền -> dịch vụ phân tích lại địa điểm
+builder.Services.AddHttpClient("ai", c => c.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddSingleton<ReviewAnalysisWorker>();
+builder.Services.AddSingleton<IReviewAnalysisQueue>(sp => sp.GetRequiredService<ReviewAnalysisWorker>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ReviewAnalysisWorker>());
 builder.Services.AddScoped<DACS.Services.VnPayService>();
 builder.Services.AddScoped<OtpService>();
 builder.Services.AddScoped<BannerPaymentService>();

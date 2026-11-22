@@ -307,7 +307,7 @@
     }
 
     function renderPagination(totalPages) {
-        if (totalPages <= 1) { paginationBar.innerHTML = ''; return; }
+        if (totalPages <= 1) { paginationBar.replaceChildren(); return; }
 
         let html = '';
         html += `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ Trước</button>`;

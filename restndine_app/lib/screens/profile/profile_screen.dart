@@ -122,11 +122,11 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 16),
         const Text(
           'Ứng dụng review và gợi ý nhà hàng, quán cafe, khách sạn với bản đồ tương tác '
-          'và AI tóm tắt cảm xúc từ đánh giá (PhoBERT).',
+          'và AI tóm tắt đánh giá chạy trên máy (Vietnamese_Embedding_v2 + Qwen3.5-4B).',
         ),
         const SizedBox(height: 12),
         Text(
-          'Công nghệ: Flutter · ASP.NET Core · JWT · SignalR · PhoBERT',
+          'Công nghệ: Flutter · ASP.NET Core · JWT · SignalR · Vietnamese_Embedding_v2 · Qwen3.5',
           style: context.text.bodySmall,
         ),
       ],

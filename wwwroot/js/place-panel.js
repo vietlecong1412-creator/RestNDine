@@ -137,12 +137,62 @@
         html += popularSection(p);
         if (p.googleSummary) html += '<div class="pp-section"><p class="pp-summary">' + esc(p.googleSummary) + '</p></div>';
         html += reviewSummarySection(p, true);
+        html += aiSection(p.aiAnalysis);
         if ((p.reviewPreview || []).length) {
             html += '<div class="pp-section"><h3 class="pp-h3">Bài đánh giá nổi bật</h3>' +
                 p.reviewPreview.map(reviewCard).join('') +
                 '<button class="pp-more-btn" data-tab-link="reviews">Xem tất cả ' + num(p.reviewCount) + ' bài đánh giá</button></div>';
         }
         return html;
+    }
+    // Tóm tắt AI (ai/: Vietnamese_Embedding_v2 phân loại + Qwen3.5-4B viết), CSS .ai-* trong site.css
+    function aiSection(a) {
+        if (!a || !a.summary) {
+            return '<div class="pp-section"><h3 class="pp-h3">✨ Tóm tắt AI</h3><p class="text-muted mb-0">Hiện chưa đủ thông tin để tóm tắt.</p></div>';
+        }
+        var pct = a.sentimentPct || {};
+        var quote = function (id) {
+            var q = (a.quotes || []).filter(function (x) { return x.id === id; })[0];
+            return q ? '<blockquote>“' + esc(q.text) + '”' + (q.support > 1 ? ' <small>· ' + q.support + ' khách nói tương tự</small>' : '') + '</blockquote>' : '';
+        };
+        var points = function (list, cls, icon, title) {
+            if (!list || !list.length) return '';
+            return '<div class="ai-point-col"><div class="ai-point-title">' + title + '</div>' + list.map(function (pt) {
+                return '<details class="ai-point ' + cls + '"><summary><span class="ai-point-icon">' + icon + '</span>' +
+                    esc(pt.text) + '</summary>' + (pt.quotes || []).map(quote).join('') + '</details>';
+            }).join('') + '</div>';
+        };
+        var aspects = (a.aspects || []).slice(0, 6).map(function (x) {
+            return '<div class="ai-aspect"><span class="ai-aspect-label">' + esc(x.label) + '</span>' +
+                '<span class="ai-aspect-bar"><span class="pos" style="width:' + x.posPct + '%"></span><span class="neg" style="width:' +
+                x.negPct + '%"></span></span><span class="ai-aspect-num" title="' + x.mentions + ' lượt nhắc">' + x.posPct + '% khen</span></div>';
+        }).join('');
+        var byLlm = a.generatedBy && a.generatedBy !== 'extractive';
+        var per = a.period;
+        var periodText = per ? ' (' + (per.fromYear === per.toYear ? 'năm ' + per.toYear : per.fromYear + '–' + per.toYear) +
+            (per.recent2yPct >= 50 ? ', phần lớn trong 2 năm gần đây' : '') + ')' : '';
+        var stale = per && per.recent2y === 0
+            ? '<p class="ai-stale">⚠ Các bài đánh giá đều đã hơn 2 năm, thông tin có thể không còn đúng.</p>' : '';
+        var trends = (a.trends || []).slice(0, 3).map(function (t) {
+            var up = t.direction === 'up', all = t.key === 'overall';
+            var text = all ? (up ? 'Khách hài lòng hơn trước (khen ' + t.recentPosPct + '%, trước đó ' + t.olderPosPct + '%)'
+                                 : 'Khách kém hài lòng hơn trước (chê ' + t.recentNegPct + '%, trước đó ' + t.olderNegPct + '%)')
+                : (up ? esc(t.label) + ' được khen nhiều hơn (khen ' + t.recentPosPct + '%, trước đó ' + t.olderPosPct + '%)'
+                      : esc(t.label) + ' bị chê nhiều hơn (chê ' + t.recentNegPct + '%, trước đó ' + t.olderNegPct + '%)');
+            return '<div class="ai-trend ' + (up ? 'up' : 'down') + '"><span class="ai-trend-icon">' + (up ? '↗' : '↘') + '</span>' + text + '</div>';
+        }).join('');
+        return '<div class="pp-section"><h3 class="pp-h3">✨ Tóm tắt AI</h3><div class="ai-box">' + stale +
+            '<p class="ai-summary-text">' + esc(a.summary) + '</p>' +
+            (trends ? '<div class="ai-trends"><div class="ai-point-title">12 tháng gần đây</div>' + trends + '</div>' : '') +
+            '<div class="ai-sent-bar"><span class="pos" style="width:' + (pct.pos || 0) + '%"></span><span class="neu" style="width:' +
+            (pct.neu || 0) + '%"></span><span class="neg" style="width:' + (pct.neg || 0) + '%"></span></div>' +
+            '<div class="ai-sent-legend"><span><i class="pos"></i>Tích cực ' + (pct.pos || 0) + '%</span><span><i class="neu"></i>Trung lập ' +
+            (pct.neu || 0) + '%</span><span><i class="neg"></i>Tiêu cực ' + (pct.neg || 0) + '%</span></div>' +
+            '<div class="ai-points">' + points(a.pros, 'pro', '✓', 'Điểm cộng') + points(a.cons, 'con', '✕', 'Điểm trừ') + '</div>' +
+            (aspects ? '<div class="ai-aspects">' + aspects + '</div>' : '') +
+            '<div class="ai-foot">Từ ' + num(a.reviewCount) + ' bài đánh giá' + periodText + ' · ' + (byLlm ? 'Qwen3.5-4B' : 'trích câu tự động') +
+            (a.suspicious ? ' · đã giảm trọng số ' + a.suspicious + ' bài có dấu hiệu bất thường' : '') + '</div>' +
+            '</div></div>';
     }
     function infoRow(icon, body, extra) {
         return '<div class="pp-row"><span class="pp-row-icon">' + icon + '</span><div class="pp-row-body">' + body + '</div>' + (extra || '') + '</div>';
@@ -154,7 +204,7 @@
             return '<tr class="' + (d.isToday ? 'today' : '') + '"><td>' + esc(d.name) + '</td><td>' + esc(d.text) + '</td></tr>';
         }).join('');
         return '<div class="pp-row pp-hours"><span class="pp-row-icon">🕒</span><div class="pp-row-body">' +
-            '<button class="pp-hours-toggle">' + status + ' <span class="pp-caret">▾</span></button>' +
+            '<button type="button" class="pp-hours-toggle" aria-expanded="false">' + status + ' <span class="pp-caret">▾</span></button>' +
             '<table class="pp-hours-table" hidden>' + table + '</table></div></div>';
     }
     function priceSection(p) {
@@ -278,7 +328,7 @@
         var list = root.querySelector('.pp-review-list');
         var loading = root.querySelector('.pp-loading');
         var end = root.querySelector('.pp-end');
-        if (reset && list) list.innerHTML = '';
+        if (reset && list) list.replaceChildren();
         if (loading) loading.hidden = false;
         var q = new URLSearchParams({ sort: rv.sort, page: rv.page, pageSize: 10 });
         if (rv.q) q.set('q', rv.q);
@@ -325,7 +375,7 @@
     function pricesHtml(p) {
         var hp = p.hotelInfo && p.hotelInfo.prices;
         if (!hp) return '';
-        var offers = (hp.offers || []).slice().sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
+        var offers = (hp.offers || []).toSorted(function (a, b) { return (a.price || 0) - (b.price || 0); });
         return '<div class="pp-section"><h3 class="pp-h3">Giá phòng</h3>' +
             '<div class="pp-muted pp-small">' + esc((hp.dates || '').replace(/\s+/g, ' ').trim()) +
             (hp.guests ? ' · ' + esc(String(hp.guests).trim()) + ' khách' : '') + '</div>' +
@@ -336,8 +386,7 @@
 
     // ── Ảnh ──
     function photosHtml(p) {
-        var groups = {};
-        (p.images || []).forEach(function (i) { (groups[i.category || 'Tất cả'] = groups[i.category || 'Tất cả'] || []).push(i); });
+        var groups = Object.groupBy(p.images || [], function (i) { return i.category || 'Tất cả'; });
         return Object.keys(groups).map(function (g) {
             return '<div class="pp-section"><h3 class="pp-h3">' + esc(g) + '</h3><div class="pp-photo-grid">' +
                 groups[g].map(function (i) {
@@ -351,8 +400,14 @@
     function renderTab(key) {
         var p = state.place;
         state.tab = key;
-        state.root.querySelectorAll('.pp-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === key); });
+        state.root.querySelectorAll('.pp-tab').forEach(function (b) {
+            var on = b.dataset.tab === key;
+            b.setAttribute('aria-selected', on);
+            b.tabIndex = on ? 0 : -1;  // Tab vào nhóm tab rơi đúng tab đang chọn, phím mũi tên để chuyển
+            if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+        });
         var body = state.root.querySelector('.pp-tab-body');
+        body.setAttribute('aria-labelledby', 'pp-tab-' + key);
         body.innerHTML = key === 'overview' ? overviewHtml(p)
             : key === 'reviews' ? reviewsTabHtml(p)
             : key === 'about' ? aboutHtml(p)
@@ -362,6 +417,22 @@
             state.reviews = { page: 1, hasMore: true, loading: false, sort: 'relevant', q: '', stars: [], withPhotos: false };
             loadReviews(true);
         }
+    }
+
+    // Phím mũi tên / Home / End chuyển tiêu điểm giữa các tab; Enter hoặc Space mới mở tab
+    // (không mở ngay khi chuyển tiêu điểm vì tab Bài đánh giá phải tải dữ liệu).
+    function onTabKey(e) {
+        var tab = e.target.closest('[role="tab"]');
+        if (!tab || !state) return;
+        var all = Array.prototype.slice.call(state.root.querySelectorAll('[role="tab"]'));
+        var i = all.indexOf(tab), next = null;
+        if (e.key === 'ArrowRight') next = all[(i + 1) % all.length];
+        else if (e.key === 'ArrowLeft') next = all[(i - 1 + all.length) % all.length];
+        else if (e.key === 'Home') next = all[0];
+        else if (e.key === 'End') next = all[all.length - 1];
+        if (!next) return;
+        e.preventDefault();
+        next.focus();
     }
 
     function onClick(e) {
@@ -378,6 +449,7 @@
             var table = t.parentNode.querySelector('.pp-hours-table');
             table.hidden = !table.hidden;
             t.classList.toggle('open', !table.hidden);
+            t.setAttribute('aria-expanded', !table.hidden);
             return;
         }
         if (t.classList.contains('pp-day')) {
@@ -490,7 +562,12 @@
             var root = opts.container;
             var token = {};
             state = { place: place, opts: opts, root: root, token: token, tab: 'overview', reviews: null };
-            if (!root.dataset.ppBound) { root.addEventListener('click', onClick); bindInputs(); root.dataset.ppBound = '1'; }
+            if (!root.dataset.ppBound) {
+                root.addEventListener('click', onClick);
+                root.addEventListener('keydown', onTabKey);
+                bindInputs();
+                root.dataset.ppBound = '1';
+            }
             root.scrollTop = 0;
             root.innerHTML = '<div class="pp-skeleton"><div class="pp-sk-hero"></div><div class="pp-sk-line w60"></div>' +
                 '<div class="pp-sk-line w40"></div><div class="pp-sk-line w80"></div></div>';
@@ -499,9 +576,10 @@
                     if (state.token !== token) return;
                     state.place = p;
                     root.innerHTML = headerHtml(p) +
-                        '<div class="pp-tabs">' + tabs(p).map(function (t) {
-                            return '<button class="pp-tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
-                        }).join('') + '</div><div class="pp-tab-body"></div>';
+                        '<div class="pp-tabs" role="tablist" aria-label="Thông tin địa điểm">' + tabs(p).map(function (t) {
+                            return '<button type="button" class="pp-tab" role="tab" id="pp-tab-' + t[0] + '" data-tab="' + t[0] +
+                                '" aria-selected="false" tabindex="-1">' + t[1] + '</button>';
+                        }).join('') + '</div><div class="pp-tab-body" role="tabpanel" tabindex="0"></div>';
                     renderTab(opts.tab || 'overview');
                 })
                 .catch(function () {

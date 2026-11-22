@@ -5,10 +5,10 @@
 }
 
 @* Leaflet CSS *@
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer" />
 @* Leaflet.markercluster CSS *@
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" integrity="sha384-lPzjPsFQL6te2x+VxmV6q1DpRxpRk0tmnl2cpwAO5y04ESyc752tnEWPKDfl1olr" crossorigin="anonymous" referrerpolicy="no-referrer" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" integrity="sha384-5kMSQJ6S4Qj5i09mtMNrWpSi8iXw230pKU76xTmrpezGnNJQzj0NzXjQLLg+jE7k" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
 <style>
     /* ── Desktop Toggle Button Styles ── */
@@ -377,8 +377,8 @@
 </section>
 
 @section Scripts {
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js" integrity="sha384-RLIyj5q1b5XJTn0tqUhucRZe40nFTocRP91R/NkRJHwAe4XxnTV77FXy/vGLiec2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <link rel="stylesheet" href="~/css/place-panel.css" asp-append-version="true" />
 <script src="~/js/place-panel.js" asp-append-version="true"></script>
 <script>
@@ -817,7 +817,7 @@
     // ── Render sidebar list ──
     function render(list) {
         var listEl = document.getElementById('restaurant-list');
-        listEl.innerHTML = '';
+        listEl.replaceChildren();
         if (list.length === 0) {
             listEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div>'+
                 '<div class="empty-state-title">Không tìm thấy địa điểm nào</div>'+
@@ -1305,18 +1305,18 @@
 
         var bannerPlaces = allPlaces.filter(function(r) { return r.bannerUrl && r.bannerStatus === 2; });
         if (bannerPlaces.length === 0) {
-            container.innerHTML = '';
+            container.replaceChildren();
             return;
         }
 
         if (userLatLng) {
-            bannerPlaces = bannerPlaces.slice().sort(function(a, b) {
+            bannerPlaces = bannerPlaces.toSorted(function(a, b) {
                 var da = (a.latitude && a.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, a.latitude, a.longitude) : 9999;
                 var db = (b.latitude && b.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, b.latitude, b.longitude) : 9999;
                 return da - db;
             });
         } else {
-            bannerPlaces = bannerPlaces.slice().sort(function(a, b) { return b.id - a.id; });
+            bannerPlaces = bannerPlaces.toSorted(function(a, b) { return b.id - a.id; });
         }
         bannerPlaces = bannerPlaces.slice(0, 5);
 
@@ -1437,13 +1437,13 @@
 
         var hasGps = !!userLatLng;
         if (hasGps) {
-            bannerPlaces = bannerPlaces.slice().sort(function(a, b) {
+            bannerPlaces = bannerPlaces.toSorted(function(a, b) {
                 var da = (a.latitude && a.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, a.latitude, a.longitude) : 9999;
                 var db = (b.latitude && b.longitude) ? calcDistance(userLatLng.lat, userLatLng.lng, b.latitude, b.longitude) : 9999;
                 return da - db;
             });
         } else {
-            bannerPlaces = bannerPlaces.slice().sort(function(a, b) { return b.id - a.id; });
+            bannerPlaces = bannerPlaces.toSorted(function(a, b) { return b.id - a.id; });
         }
         bannerPlaces = bannerPlaces.slice(0, 8);
 

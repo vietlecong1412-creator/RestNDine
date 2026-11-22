@@ -101,7 +101,6 @@ class PlaceModel {
   final String? openingHours;
   final String? website;
   final String? ownerId;
-  final String? aiSummaryCache;
 
   /// Ảnh minh hoạ backend chọn theo loại/tên (vd. "/images/fallback/pho-bun-2.jpg").
   final String? fallbackImage;
@@ -148,7 +147,6 @@ class PlaceModel {
     this.openingHours,
     this.website,
     this.ownerId,
-    this.aiSummaryCache,
     this.fallbackImage,
     this.thumbUrl,
     this.rating,
@@ -375,7 +373,6 @@ class PlaceModel {
       openingHours: str('openingHours'),
       website: str('website'),
       ownerId: str('ownerId'),
-      aiSummaryCache: str('aiSummaryCache'),
       fallbackImage: str('fallbackImage'),
       thumbUrl: AppConfig.resolveUrl(str('thumbUrl')),
       rating: json['rating'] is num ? (json['rating'] as num).toDouble() : null,

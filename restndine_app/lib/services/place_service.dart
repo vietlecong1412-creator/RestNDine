@@ -1,8 +1,6 @@
-import 'package:dio/dio.dart' show Options;
 import '../models/category_model.dart';
 import '../models/place_detail.dart';
 import '../models/place_model.dart';
-import '../models/ai_summary_model.dart';
 import '../utils/formatters.dart';
 import 'api_exception.dart';
 import 'api_service.dart';
@@ -152,23 +150,7 @@ class PlaceService {
     }
   }
 
-  /// Server chạy PhoBERT khi chưa có bản tóm tắt (giới hạn 120 giây, AiSummary:TimeoutSeconds),
-  /// nên chờ lâu hơn hẳn mức mặc định 25 giây của các API khác.
-  static const aiSummaryTimeout = Duration(seconds: 150);
 
-  /// Ném [ApiException] khi lỗi để màn hình phân biệt được "lỗi tải" với "chưa có tóm tắt".
-  Future<AiSummaryModel> getAiSummary(int id, {bool forceRefresh = false}) async {
-    try {
-      final response = await _api.dio.get(
-        '/api/places/$id/ai-summary',
-        queryParameters: {'forceRefresh': forceRefresh},
-        options: Options(receiveTimeout: aiSummaryTimeout),
-      );
-      return AiSummaryModel.fromJson(response.data as Map<String, dynamic>);
-    } catch (e) {
-      throw ApiException.from(e, fallback: 'Không tải được tóm tắt AI.');
-    }
-  }
 
   /// Ném [ApiException] kèm lý do khi server từ chối.
   Future<PlaceCommentModel> addComment(int placeId, String content, int rating) async {
