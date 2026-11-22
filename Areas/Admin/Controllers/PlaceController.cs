@@ -62,8 +62,11 @@ namespace DACS.Areas.Admin.Controllers
                     query = query.Where(p => EF.Functions.Collate(p.Name, "Latin1_General_100_CI_AI").Contains(term)
                         || (p.Address != null && EF.Functions.Collate(p.Address, "Latin1_General_100_CI_AI").Contains(term)));
                 else
-                    query = query.Where(p => EF.Functions.ILike(p.Name, $"%{term}%")
-                        || (p.Address != null && EF.Functions.ILike(p.Address, $"%{term}%")));
+                {
+                    var pattern = "%" + VnText.Fold(term).Replace("%", "\\%").Replace("_", "\\_") + "%";
+                    query = query.Where(p => EF.Functions.ILike(EF.Functions.Unaccent(p.Name), pattern)
+                        || (p.Address != null && EF.Functions.ILike(EF.Functions.Unaccent(p.Address), pattern)));
+                }
             }
             if (status == "pending") query = query.Where(p => !p.IsApproved);
             else if (status == "approved") query = query.Where(p => p.IsApproved);

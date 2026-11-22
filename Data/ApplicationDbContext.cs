@@ -40,6 +40,10 @@ namespace DACS.Data
         {
             base.OnModelCreating(builder);
 
+            // PostgreSQL: unaccent() để tìm không dấu ("phuc vu" khớp "phục vụ"); SQL Server dùng collation *_CI_AI
+            if (Database.IsNpgsql())
+                builder.HasPostgresExtension("unaccent");
+
             // ── Places: dữ liệu Google Maps ──
             builder.Entity<Place>()
                 .HasIndex(p => p.GooglePlaceId);

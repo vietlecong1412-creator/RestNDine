@@ -91,8 +91,10 @@ namespace DACS.Services
                 }
                 else
                 {
-                    var pattern = "%" + term.Replace("%", "\\%").Replace("_", "\\_") + "%";
-                    query = query.Where(c => EF.Functions.ILike(c.Content, pattern));
+                    // Bỏ dấu cả hai phía: từ khoá bằng VnText.Fold, nội dung bằng unaccent() (đ → d, giống Fold)
+                    var pattern = "%" + VnText.Fold(term).Replace("%", "\\%").Replace("_", "\\_") + "%";
+                    query = query.Where(c => EF.Functions.ILike(EF.Functions.Unaccent(c.Content), pattern)
+                        || (c.OriginalContent != null && EF.Functions.ILike(EF.Functions.Unaccent(c.OriginalContent), pattern)));
                 }
             }
 
