@@ -144,6 +144,12 @@ namespace DACS.Migrations
                     b.Property<string>("Address")
                         .HasColumnType("text");
 
+                    b.Property<string>("AiAnalysisJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("AiAnalyzedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("AiSummaryCache")
                         .HasColumnType("text");
 
@@ -159,8 +165,47 @@ namespace DACS.Migrations
                     b.Property<string>("BannerUrl")
                         .HasColumnType("text");
 
+                    b.Property<int>("BusinessStatus")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<string>("GoogleCategory")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("GoogleFetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GoogleMatch")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("GooglePlaceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<double?>("GoogleRating")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("GoogleRatingHistogramJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("GoogleReviewCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GoogleReviewSummary")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GoogleSummary")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HotelInfoJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("HoursJson")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("ImageUrl")
                         .HasColumnType("text");
@@ -170,6 +215,13 @@ namespace DACS.Migrations
 
                     b.Property<double>("Latitude")
                         .HasColumnType("double precision");
+
+                    b.Property<string>("LinksJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("LocatedIn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<double>("Longitude")
                         .HasColumnType("double precision");
@@ -190,8 +242,33 @@ namespace DACS.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
+                    b.Property<string>("PlusCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("PopularTimesJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("PriceDetailsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("PriceMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PriceMin")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PriceRange")
                         .HasColumnType("text");
+
+                    b.Property<int?>("PriceReportCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PriceUnit")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReviewTopicsJson")
+                        .HasColumnType("jsonb");
 
                     b.Property<int?>("StarRating")
                         .HasColumnType("integer");
@@ -204,9 +281,46 @@ namespace DACS.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GooglePlaceId");
+
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Places");
+                });
+
+            modelBuilder.Entity("DACS.Models.PlaceAttribute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("PlaceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlaceId", "Group", "Label")
+                        .IsUnique();
+
+                    b.ToTable("PlaceAttributes");
                 });
 
             modelBuilder.Entity("DACS.Models.PlaceCategory", b =>
@@ -242,6 +356,19 @@ namespace DACS.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AnalyzedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AspectsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("AttributesJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("AuthorInfo")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
@@ -249,8 +376,36 @@ namespace DACS.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("GoogleLikes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("GoogleRank")
+                        .HasColumnType("integer");
+
                     b.Property<int>("HelpfulCount")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsTranslated")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("OriginalContent")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OwnerResponse")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("OwnerResponseAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PhotoUrlsJson")
+                        .HasColumnType("jsonb");
 
                     b.Property<int>("PlaceId")
                         .HasColumnType("integer");
@@ -258,15 +413,40 @@ namespace DACS.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("ScrapedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short?>("Sentiment")
+                        .HasColumnType("smallint");
+
+                    b.Property<double?>("SentimentScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SubRatingsJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PlaceId");
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalId\" IS NOT NULL");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("PlaceId", "CreatedAt");
+
+                    b.HasIndex("PlaceId", "GoogleRank");
+
+                    b.HasIndex("PlaceId", "Rating");
+
+                    b.HasIndex("Source", "PlaceId", "Rating");
 
                     b.ToTable("PlaceComments");
                 });
@@ -279,6 +459,20 @@ namespace DACS.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("all");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasColumnType("text");
@@ -286,11 +480,47 @@ namespace DACS.Migrations
                     b.Property<int>("PlaceId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ThumbUrl")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("PlaceId", "Category", "SortOrder");
+
+                    b.ToTable("PlaceImages");
+                });
+
+            modelBuilder.Entity("DACS.Models.SavedPlace", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("PlaceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ListName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "PlaceId", "ListName");
 
                     b.HasIndex("PlaceId");
 
-                    b.ToTable("PlaceImages");
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("SavedPlaces");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -577,6 +807,17 @@ namespace DACS.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("DACS.Models.PlaceAttribute", b =>
+                {
+                    b.HasOne("DACS.Models.Place", "Place")
+                        .WithMany("Attributes")
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Place");
+                });
+
             modelBuilder.Entity("DACS.Models.PlaceComment", b =>
                 {
                     b.HasOne("DACS.Models.Place", "Place")
@@ -605,6 +846,25 @@ namespace DACS.Migrations
                         .IsRequired();
 
                     b.Navigation("Place");
+                });
+
+            modelBuilder.Entity("DACS.Models.SavedPlace", b =>
+                {
+                    b.HasOne("DACS.Models.Place", "Place")
+                        .WithMany()
+                        .HasForeignKey("PlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Place");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -675,6 +935,8 @@ namespace DACS.Migrations
 
             modelBuilder.Entity("DACS.Models.Place", b =>
                 {
+                    b.Navigation("Attributes");
+
                     b.Navigation("Comments");
 
                     b.Navigation("Images");
