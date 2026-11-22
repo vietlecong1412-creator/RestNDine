@@ -96,6 +96,7 @@
         cursor: pointer;
         transition: all .2s ease;
         padding: 0 .6rem;
+        text-decoration: none;
     }
     .page-btn:hover:not(:disabled) {
         background: rgba(249,115,22,.12);
@@ -113,10 +114,26 @@
 </style>
 
 <div class="admin-container animate-in">
+    @{
+        int cur = ViewBag.Page, pages = ViewBag.TotalPages, total = ViewBag.Total, size = ViewBag.PageSize;
+        string? q = ViewBag.Q, status = ViewBag.Status;
+        int? categoryId = ViewBag.CategoryId;
+        int pending = ViewBag.PendingTotal;
+        var categories = (List<DACS.Models.PlaceCategory>)ViewBag.Categories;
+        int from = total == 0 ? 0 : (cur - 1) * size + 1, to = Math.Min(cur * size, total);
+        int lo = Math.Max(1, cur - 2), hi = Math.Min(pages, cur + 2);
+        var pageNums = Enumerable.Range(lo, hi - lo + 1).ToList();
+        if (pageNums[0] > 1) pageNums.Insert(0, 1);
+        if (pageNums[^1] < pages) pageNums.Add(pages);
+    }
     <div class="section-header">
         <h1 class="section-title">
             <span class="icon">📍</span> Quản lý địa điểm
-            <span class="badge-count" id="total-badge">@Model.Count() địa điểm</span>
+            <span class="badge-count" id="total-badge">@ViewBag.AllTotal địa điểm</span>
+            @if (pending > 0)
+            {
+                <a class="badge-warning-custom ms-2" asp-action="Index" asp-route-status="pending">🕒 @pending chờ duyệt</a>
+            }
         </h1>
         <a asp-action="Create" class="btn-primary-custom">
             <span>➕</span> Thêm địa điểm mới
@@ -124,37 +141,40 @@
     </div>
 
     <div class="card-glass p-0">
+        @* ── Toolbar: Tìm kiếm + Lọc (lọc phía server) ── *@
+        <form method="get" asp-action="Index" class="admin-toolbar" id="admin-filter-form">
+            <label class="admin-search-box">
+                <span aria-hidden="true">🔍</span>
+                <input type="search" name="q" id="admin-search" value="@q" placeholder="Tìm theo tên, địa chỉ hoặc #ID..." autocomplete="off" aria-label="Tìm địa điểm" />
+            </label>
+            <select name="categoryId" id="filter-type" class="admin-filter-select" aria-label="Lọc theo loại">
+                <option value="">🗺️ Tất cả loại</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(categoryId == c.Id)">@c.Icon @c.Name</option>
+                }
+            </select>
+            <select name="status" id="filter-status" class="admin-filter-select" aria-label="Lọc theo trạng thái">
+                <option value="">📋 Tất cả trạng thái</option>
+                <option value="approved" selected="@(status == "approved")">✅ Đã duyệt</option>
+                <option value="pending" selected="@(status == "pending")">🕒 Chờ duyệt</option>
+            </select>
+            <button type="submit" class="btn-primary-custom py-1 px-3">Lọc</button>
+            <span class="admin-result-info" id="result-info">
+                @(total == 0 ? "Không tìm thấy địa điểm nào" : $"Hiển thị {from}–{to} trong {total} địa điểm")
+            </span>
+        </form>
+
         @if (!Model.Any())
         {
             <div class="empty-state">
                 <div class="empty-state-icon">📍</div>
-                <div class="empty-state-title">Chưa có địa điểm nào</div>
-                <div class="empty-state-desc">Hãy thêm địa điểm đầu tiên vào bản đồ</div>
-                <a asp-action="Create" class="btn-primary-custom mt-3">Thêm ngay</a>
+                <div class="empty-state-title">Không có địa điểm phù hợp</div>
+                <div class="empty-state-desc">Thử đổi từ khoá hoặc bộ lọc</div>
             </div>
         }
         else
         {
-            @* ── Toolbar: Tìm kiếm + Lọc ── *@
-            <div class="admin-toolbar">
-                <div class="admin-search-box">
-                    <span>🔍</span>
-                    <input type="text" id="admin-search" placeholder="Tìm theo tên địa điểm, địa chỉ..." autocomplete="off" />
-                </div>
-                <select id="filter-type" class="admin-filter-select">
-                    <option value="">🗺️ Tất cả loại</option>
-                    <option value="restaurant">🍴 Nhà hàng</option>
-                    <option value="cafe">☕ Quán Cafe</option>
-                    <option value="hotel">🏨 Khách sạn</option>
-                </select>
-                <select id="filter-status" class="admin-filter-select">
-                    <option value="">📋 Tất cả trạng thái</option>
-                    <option value="approved">✅ Đã duyệt</option>
-                    <option value="pending">🕒 Chờ duyệt</option>
-                </select>
-                <span class="admin-result-info" id="result-info">Đang tải...</span>
-            </div>
-
             <div class="table-responsive">
                 <table class="table-custom text-nowrap" id="places-table">
                     <thead>
@@ -172,12 +192,9 @@
                     <tbody id="places-tbody">
                         @foreach (var p in Model)
                         {
-                            <tr data-name="@p.Name.ToLower()"
-                                data-address="@(p.Address?.ToLower() ?? "")"
-                                data-category="@(string.Join(" ", p.Categories.Select(c => c.Name)).ToLower())"
-                                data-approved="@(p.IsApproved ? "approved" : "pending")">
+                            <tr>
                                 <td style="color:var(--text-muted)">#@p.Id</td>
-                                <td class="name-cell"><strong style="color:var(--text-primary)">@p.Name</strong></td>
+                                <td class="name-cell"><a asp-area="" asp-controller="Place" asp-action="Details" asp-route-id="@p.Id" style="color:var(--text-primary)"><strong>@p.Name</strong></a></td>
                                 <td>
                                     <span class="badge" style="background:rgba(255,255,255,.08);color:var(--text-secondary);border:1px solid var(--border);">
                                         @string.Join(" · ", p.Categories.Select(c => c.Icon + " " + c.Name))
@@ -209,7 +226,8 @@
                                                 <button type="submit" class="btn-success-custom">✔️ Duyệt</button>
                                             </form>
                                         }
-                                        <button onclick="confirmDelete(@p.Id, '@p.Name')" class="btn-danger-custom">🗑 Xóa</button>
+                                        @* Tên qua data-*: tên có dấu nháy (Bụi Cafe'in) làm hỏng chuỗi JS trong onclick *@
+                                        <button type="button" class="btn-danger-custom js-delete" data-id="@p.Id" data-name="@p.Name">🗑 Xóa</button>
                                     </div>
                                 </td>
                             </tr>
@@ -219,7 +237,29 @@
             </div>
 
             @* ── Phân trang ── *@
-            <div class="pagination-bar" id="pagination-bar"></div>
+            @if (pages > 1)
+            {
+                <nav class="pagination-bar" id="pagination-bar" aria-label="Phân trang">
+                    @if (cur > 1)
+                    {
+                        <a class="page-btn" asp-action="Index" asp-route-page="@(cur - 1)" asp-route-q="@q" asp-route-status="@status" asp-route-categoryId="@categoryId">‹ Trước</a>
+                    }
+                    @{ int? prevNum = null; }
+                    @foreach (var n in pageNums)
+                    {
+                        if (prevNum.HasValue && n - prevNum > 1)
+                        {
+                            <span class="page-info">…</span>
+                        }
+                        <a class="page-btn @(n == cur ? "active" : "")" aria-current="@(n == cur ? "page" : null)" asp-action="Index" asp-route-page="@n" asp-route-q="@q" asp-route-status="@status" asp-route-categoryId="@categoryId">@n</a>
+                        prevNum = n;
+                    }
+                    @if (cur < pages)
+                    {
+                        <a class="page-btn" asp-action="Index" asp-route-page="@(cur + 1)" asp-route-q="@q" asp-route-status="@status" asp-route-categoryId="@categoryId">Sau ›</a>
+                    }
+                </nav>
+            }
         }
     </div>
 </div>
@@ -242,122 +282,19 @@
 @section Scripts {
 <script>
 (function () {
-    const PAGE_SIZE = 20;
-    let currentPage = 1;
-    let filteredRows = [];
-
-    const searchInput  = document.getElementById('admin-search');
-    const filterType   = document.getElementById('filter-type');
-    const filterStatus = document.getElementById('filter-status');
-    const resultInfo   = document.getElementById('result-info');
-    const paginationBar = document.getElementById('pagination-bar');
-    const allRows = Array.from(document.querySelectorAll('#places-tbody tr'));
-
-    function applyFilters() {
-        const q        = searchInput.value.toLowerCase().trim();
-        const typeVal  = filterType.value.toLowerCase();
-        const statusVal = filterStatus.value;
-
-        filteredRows = allRows.filter(row => {
-            const name    = row.dataset.name    || '';
-            const address = row.dataset.address || '';
-            const category = row.dataset.category || '';
-            const approved = row.dataset.approved || '';
-
-            // Text search
-            if (q && !name.includes(q) && !address.includes(q)) return false;
-
-            // Type filter (map option values to category keywords)
-            if (typeVal) {
-                if (typeVal === 'restaurant' && !category.includes('nhà hàng') && !category.includes('quan an') && !category.includes('quán ăn')) return false;
-                if (typeVal === 'cafe' && !category.includes('cafe') && !category.includes('cà phê') && !category.includes('tra sua') && !category.includes('trà sữa')) return false;
-                if (typeVal === 'hotel' && !category.includes('khách sạn') && !category.includes('hotel')) return false;
-            }
-
-            // Status filter
-            if (statusVal && approved !== statusVal) return false;
-
-            return true;
-        });
-
-        currentPage = 1;
-        renderPage();
-    }
-
-    function renderPage() {
-        const total = filteredRows.length;
-        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-        currentPage = Math.min(currentPage, totalPages);
-
-        const start = (currentPage - 1) * PAGE_SIZE;
-        const end   = Math.min(start + PAGE_SIZE, total);
-
-        // Show/hide rows
-        allRows.forEach(r => r.style.display = 'none');
-        filteredRows.slice(start, end).forEach(r => r.style.display = '');
-
-        // Result info
-        if (total === 0) {
-            resultInfo.textContent = 'Không tìm thấy địa điểm nào';
-        } else {
-            resultInfo.textContent = `Hiển thị ${start + 1}–${end} trong ${total} địa điểm`;
-        }
-
-        renderPagination(totalPages);
-    }
-
-    function renderPagination(totalPages) {
-        if (totalPages <= 1) { paginationBar.replaceChildren(); return; }
-
-        let html = '';
-        html += `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ Trước</button>`;
-
-        // Page number buttons (show up to 7)
-        const range = pageRange(currentPage, totalPages);
-        let prev = null;
-        range.forEach(p => {
-            if (prev !== null && p - prev > 1) html += `<span class="page-info">…</span>`;
-            html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
-            prev = p;
-        });
-
-        html += `<button class="page-btn" onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Sau ›</button>`;
-        paginationBar.innerHTML = html;
-    }
-
-    function pageRange(current, total) {
-        const delta = 2;
-        const pages = [];
-        for (let i = Math.max(1, current - delta); i <= Math.min(total, current + delta); i++) {
-            pages.push(i);
-        }
-        if (pages[0] > 1) pages.unshift(1);
-        if (pages[pages.length - 1] < total) pages.push(total);
-        return pages;
-    }
-
-    window.goPage = function(p) {
-        const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
-        if (p < 1 || p > totalPages) return;
-        currentPage = p;
-        renderPage();
-        document.querySelector('.card-glass').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-
-    // Event listeners
-    searchInput.addEventListener('input', applyFilters);
-    filterType.addEventListener('change', applyFilters);
-    filterStatus.addEventListener('change', applyFilters);
-
-    // Init
-    applyFilters();
+    // Đổi bộ lọc là lọc ngay
+    document.querySelectorAll('#filter-type, #filter-status').forEach(function (el) {
+        el.addEventListener('change', function () { el.form.requestSubmit(); });
+    });
+    var tbody = document.getElementById('places-tbody');
+    if (tbody) tbody.addEventListener('click', function (e) {
+        var btn = e.target.closest('.js-delete');
+        if (!btn) return;
+        document.getElementById('delId').value = btn.dataset.id;
+        document.getElementById('delName').textContent = btn.dataset.name;
+        document.getElementById('deleteModal').style.display = 'flex';
+    });
 })();
-
-function confirmDelete(id, name) {
-    document.getElementById('delId').value = id;
-    document.getElementById('delName').textContent = name;
-    document.getElementById('deleteModal').style.display = 'flex';
-}
 function closeDelete() {
     document.getElementById('deleteModal').style.display = 'none';
 }

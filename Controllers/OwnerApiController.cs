@@ -224,8 +224,9 @@ namespace DACS.Controllers
             }
             catch (DbUpdateException)
             {
-                // Tin nhắn của khách tham chiếu tới địa điểm (ràng buộc Restrict) nên không xoá được
-                return Fail(409, "Địa điểm đang có tin nhắn của khách nên chưa xoá được. Hãy liên hệ Admin.");
+                // Bình luận, ảnh, tin nhắn, giao dịch banner đều xoá theo (cascade); lỗi ở đây thường do
+                // dữ liệu đang bị khoá bởi thao tác khác
+                return Fail(409, "Chưa xoá được địa điểm lúc này, vui lòng thử lại sau.");
             }
             foreach (var url in files) ImageUpload.TryDelete(url);
             return Ok(new { success = true, message = "Đã xoá địa điểm." });

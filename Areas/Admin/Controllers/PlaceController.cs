@@ -34,10 +34,62 @@ namespace DACS.Areas.Admin.Controllers
             _userManager = userManager;
         }
 
-        public async Task<IActionResult> Index()
+        private const int PlacesPageSize = 25;
+
+        // Quay lại đúng trang danh sách (giữ từ khoá, bộ lọc, số trang) sau khi duyệt / xoá
+        private IActionResult BackToList()
         {
-            var all = await _repo.GetAllAsync();
-            return View(all.OrderByDescending(p => p.Id).ToList());
+            var referer = Request.Headers.Referer.ToString();
+            if (Uri.TryCreate(referer, UriKind.Absolute, out var uri) && uri.Host == Request.Host.Host
+                && uri.AbsolutePath.StartsWith("/Admin/Place", StringComparison.OrdinalIgnoreCase)
+                && Url.IsLocalUrl(uri.PathAndQuery))
+                return LocalRedirect(uri.PathAndQuery);
+            return RedirectToAction("Index");
+        }
+
+        // Lọc + phân trang phía server: dựng cả ~3.000 dòng (6 MB HTML) làm trình duyệt treo
+        public async Task<IActionResult> Index(string? q = null, string? status = null, int? categoryId = null, int page = 1)
+        {
+            var query = _context.Places.AsNoTracking().Include(p => p.Categories).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var term = q.Trim();
+                if (int.TryParse(term.TrimStart('#'), out var id))
+                    query = query.Where(p => p.Id == id);
+                else if (_context.Database.IsSqlServer())
+                    // Không phân biệt hoa thường / dấu: "pho" khớp "Phở"
+                    query = query.Where(p => EF.Functions.Collate(p.Name, "Latin1_General_100_CI_AI").Contains(term)
+                        || (p.Address != null && EF.Functions.Collate(p.Address, "Latin1_General_100_CI_AI").Contains(term)));
+                else
+                    query = query.Where(p => EF.Functions.ILike(p.Name, $"%{term}%")
+                        || (p.Address != null && EF.Functions.ILike(p.Address, $"%{term}%")));
+            }
+            if (status == "pending") query = query.Where(p => !p.IsApproved);
+            else if (status == "approved") query = query.Where(p => p.IsApproved);
+            if (categoryId.HasValue) query = query.Where(p => p.Categories.Any(c => c.Id == categoryId));
+
+            var total = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PlacesPageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var list = await query
+                .OrderBy(p => p.IsApproved)          // nơi chờ duyệt lên đầu
+                .ThenByDescending(p => p.Id)
+                .Skip((page - 1) * PlacesPageSize)
+                .Take(PlacesPageSize)
+                .ToListAsync();
+
+            ViewBag.Q = q;
+            ViewBag.Status = status;
+            ViewBag.CategoryId = categoryId;
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.Total = total;
+            ViewBag.PageSize = PlacesPageSize;
+            ViewBag.AllTotal = await _context.Places.CountAsync();
+            ViewBag.PendingTotal = await _context.Places.CountAsync(p => !p.IsApproved);
+            ViewBag.Categories = await _context.PlaceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+            return View(list);
         }
 
         public async Task<IActionResult> Create()
@@ -80,7 +132,7 @@ namespace DACS.Areas.Admin.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             await _repo.DeleteAsync(id);
-            return RedirectToAction("Index");
+            return BackToList();
         }
 
         [HttpPost]
@@ -92,7 +144,7 @@ namespace DACS.Areas.Admin.Controllers
                 place.IsApproved = true;
                 await _repo.UpdateAsync(place);
             }
-            return RedirectToAction("Index");
+            return BackToList();
         }
 
         // GET: /Admin/Place/BannerRequests

@@ -125,7 +125,7 @@
                                             <input type="hidden" name="id" value="@p.Id" />
                                             <button type="submit" class="btn-success-custom" title="Duyệt banner">✅ Duyệt</button>
                                         </form>
-                                        <button onclick="confirmReject(@p.Id, '@p.Name')" class="btn-danger-custom" title="Từ chối">❌ Từ chối</button>
+                                        <button type="button" onclick="confirmReject(this.dataset.id, this.dataset.name)" data-id="@p.Id" data-name="@p.Name" class="btn-danger-custom" title="Từ chối">❌ Từ chối</button>
                                     </div>
                                 </td>
                             </tr>
