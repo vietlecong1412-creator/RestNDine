@@ -31,6 +31,13 @@ def analyzer():
 @app.on_event("startup")
 async def warm():
     await asyncio.to_thread(analyzer)
+    # Nạp sẵn Qwen lên GPU (yêu cầu không có prompt chỉ nạp mô hình): bình luận đầu tiên sau khi bật
+    # không phải chờ vài phút nạp từ ổ đĩa. Ollama chưa chạy thì bỏ qua.
+    try:
+        async with httpx.AsyncClient(timeout=300) as c:
+            await c.post(f"{OLLAMA_URL}/api/generate", json={"model": LLM_MODEL, "keep_alive": "30m"})
+    except httpx.HTTPError:
+        pass
 
 
 @app.get("/health")

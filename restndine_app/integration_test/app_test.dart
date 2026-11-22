@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:restndine_app/main.dart';
+import 'package:restndine_app/screens/auth/login_screen.dart';
 import 'package:restndine_app/screens/place_detail/place_detail_screen.dart';
 
 const placeId = 344; // Sushi BON Quận 2: 121 bài đánh giá, có tóm tắt AI
@@ -53,7 +54,15 @@ void main() {
     await tester.tap(find.text('Tài khoản').last);
     await tester.pump(const Duration(seconds: 2));
     final logout = find.text('Đăng xuất');
-    if (logout.evaluate().isEmpty) {
+    // Còn phiên cũ thì đăng xuất trước, để lần nào cũng kiểm thử luồng đăng nhập
+    if (logout.evaluate().isNotEmpty) {
+      await tester.ensureVisible(logout.first);
+      await tester.tap(logout.first);
+      final confirm = find.widgetWithText(FilledButton, 'Đăng xuất');
+      await waitFor(tester, confirm);
+      await tester.tap(confirm);
+    }
+    {
       await waitFor(tester, find.text('Đăng nhập / Đăng ký'));
       await tester.tap(find.text('Đăng nhập / Đăng ký'));
       final email = find.widgetWithText(TextField, 'ten@vidu.com');
@@ -63,20 +72,35 @@ void main() {
         find.widgetWithText(TextField, 'Nhập mật khẩu'),
         password,
       );
+      // Gửi đúng một lần (Done trên bàn phím gọi _submit). Bấm thêm nút "Đăng nhập" sẽ gửi lần hai,
+      // và lần pop thứ hai của màn đăng nhập đóng nhầm màn chi tiết vừa mở.
       await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump(const Duration(milliseconds: 300));
-      final btn = find.text('Đăng nhập');
-      if (btn.evaluate().isNotEmpty) {
-        await tester.tap(btn.last, warnIfMissed: false);
-      }
       await waitFor(tester, logout);
     }
+    // Chờ màn đăng nhập đóng hẳn trước khi mở trang khác
+    final loginDeadline = DateTime.now().add(const Duration(seconds: 20));
+    while (find.byType(LoginScreen).evaluate().isNotEmpty &&
+        DateTime.now().isBefore(loginDeadline)) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byType(LoginScreen), findsNothing);
 
     step('link ?place= mở chi tiết: tab, trạng thái mở cửa, tóm tắt AI');
     tester
         .state<NavigatorState>(find.byType(Navigator).first)
         .pushNamed('/?place=$placeId');
-    await waitFor(tester, reviewsTab);
+    final sw = Stopwatch()..start();
+    try {
+      await waitFor(tester, reviewsTab, timeout: const Duration(seconds: 90));
+    } finally {
+      final retry = find.byTooltip('Thử lại').evaluate().isNotEmpty;
+      debugPrint(
+        'THỜI GIAN mở chi tiết: ${sw.elapsedMilliseconds} ms${retry ? ' · màn hình báo lỗi tải (Thử lại)' : ''}'
+        ' · PlaceDetailScreen=${find.byType(PlaceDetailScreen).evaluate().length}'
+        ' · Sushi=${find.textContaining('Sushi BON').evaluate().length}'
+        ' · tab=${find.text('Tổng quan').evaluate().length}',
+      );
+    }
     expect(find.textContaining('Sushi BON'), findsWidgets);
     for (final t in ['Tổng quan', 'Đánh giá', 'Giới thiệu', 'Ảnh']) {
       expect(find.text(t), findsWidgets, reason: 'thiếu tab $t');
