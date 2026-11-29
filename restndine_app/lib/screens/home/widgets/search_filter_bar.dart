@@ -80,7 +80,7 @@ class _PlaceSearchFieldState extends State<PlaceSearchField> {
       textInputAction: TextInputAction.search,
       style: context.text.bodyLarge!.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
-        hintText: 'Tìm quán ăn, cafe, khách sạn...',
+        hintText: 'Tìm quán ăn, khách sạn, giải trí...',
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: _ctrl.text.isEmpty
             ? null

@@ -34,13 +34,24 @@ def load_base(dtype=torch.bfloat16):
     return tok, enc
 
 
-def save(model, tok, metrics):
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    model.encoder.save_pretrained(MODEL_DIR / "encoder", safe_serialization=True)
-    tok.save_pretrained(MODEL_DIR / "encoder")
+def save(model, tok, metrics, out_dir=None):
+    out_dir = out_dir or MODEL_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    model.encoder.save_pretrained(out_dir / "encoder", safe_serialization=True)
+    tok.save_pretrained(out_dir / "encoder")
     torch.save({"overall": model.overall.state_dict(), "aspects": model.aspects.state_dict(),
-                "aspect_keys": ASPECT_KEYS}, MODEL_DIR / "heads.pt")
-    (MODEL_DIR / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+                "aspect_keys": ASPECT_KEYS}, out_dir / "heads.pt")
+    (out_dir / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_for_finetune(dtype=torch.bfloat16):
+    """Mô hình đã fine-tune (MODEL_DIR) làm điểm xuất phát để huấn luyện tiếp; không cần mô hình gốc."""
+    tok = AutoTokenizer.from_pretrained(MODEL_DIR / "encoder")
+    model = ReviewClassifier(AutoModel.from_pretrained(MODEL_DIR / "encoder", dtype=dtype))
+    heads = torch.load(MODEL_DIR / "heads.pt", map_location="cpu")
+    model.overall.load_state_dict(heads["overall"])
+    model.aspects.load_state_dict(heads["aspects"])
+    return tok, model
 
 
 def load_trained(device=None, dtype=None):

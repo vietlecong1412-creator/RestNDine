@@ -60,15 +60,41 @@ namespace DACS.Data
                     await ThrowIfSampleCredentialsRemainAsync(userManager);
             }
 
-            // 3. Seed PlaceCategories nếu chưa có
-            if (!await context.PlaceCategories.AnyAsync())
+            // 3. Loại địa điểm: thêm loại còn thiếu theo slug. Id cố định để CSDL trên máy và Supabase khớp nhau
+            //    (publish_to_supabase.py so sánh Id); bảng nhỏ, chỉ app tạo nên không lo lệch sequence.
+            var categorySeeds = new[]
             {
-                context.PlaceCategories.AddRange(
-                    new PlaceCategory { Id = 1, Name = "Nhà hàng",    Slug = "restaurant", Icon = "🍴" },
-                    new PlaceCategory { Id = 2, Name = "Khách sạn",   Slug = "hotel",      Icon = "🏨" },
-                    new PlaceCategory { Id = 3, Name = "Quán cà phê", Slug = "cafe",       Icon = "☕" }
-                );
-                await context.SaveChangesAsync();
+                new PlaceCategory { Id = 1, Name = "Nhà hàng",    Slug = "restaurant",    Icon = "🍴" },
+                new PlaceCategory { Id = 2, Name = "Khách sạn",   Slug = "hotel",         Icon = "🏨" },
+                new PlaceCategory { Id = 3, Name = "Quán cà phê", Slug = "cafe",          Icon = "☕" },
+                new PlaceCategory { Id = 4, Name = "Giải trí",    Slug = "entertainment", Icon = "🎮" },
+                new PlaceCategory { Id = 5, Name = "Mua sắm",     Slug = "shopping",      Icon = "🛍️" },
+                new PlaceCategory { Id = 6, Name = "Bar & pub",   Slug = "bar",           Icon = "🍸" },
+            };
+            var existingSlugs = await context.PlaceCategories.Select(c => c.Slug).ToListAsync();
+            var missingCategories = categorySeeds.Where(c => !existingSlugs.Contains(c.Slug)).ToList();
+            if (missingCategories.Count > 0)
+            {
+                context.PlaceCategories.AddRange(missingCategories);
+                if (context.Database.IsSqlServer())
+                {
+                    // SQL Server chỉ nhận Id tự đặt khi bật IDENTITY_INSERT, và phải trên cùng một kết nối
+                    await context.Database.OpenConnectionAsync();
+                    try
+                    {
+                        await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT [PlaceCategories] ON");
+                        await context.SaveChangesAsync();
+                        await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT [PlaceCategories] OFF");
+                    }
+                    finally
+                    {
+                        await context.Database.CloseConnectionAsync();
+                    }
+                }
+                else
+                {
+                    await context.SaveChangesAsync();
+                }
             }
 
             // 4. Khôi phục categories cho places cũ + thêm test places nhiều categories

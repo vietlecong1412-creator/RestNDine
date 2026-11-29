@@ -8,17 +8,24 @@ import 'category_model.dart';
 enum PlaceType {
   restaurant('Nhà hàng', Icons.restaurant_rounded),
   cafe('Cafe', Icons.local_cafe_rounded),
-  hotel('Khách sạn', Icons.hotel_rounded);
+  hotel('Khách sạn', Icons.hotel_rounded),
+  entertainment('Giải trí', Icons.sports_esports_rounded),
+  shopping('Mua sắm', Icons.shopping_bag_rounded),
+  bar('Bar & pub', Icons.local_bar_rounded);
 
   const PlaceType(this.label, this.icon);
 
   final String label;
   final IconData icon;
 
+  // Nhóm vui chơi dùng màu cố định giống ghim trên web (Views/Home/Index.cshtml, PLACE_TYPES)
   Color color(AppColors c) => switch (this) {
         PlaceType.restaurant => c.restaurant,
         PlaceType.cafe => c.cafe,
         PlaceType.hotel => c.hotel,
+        PlaceType.entertainment => const Color(0xFF7C3AED),
+        PlaceType.shopping => const Color(0xFFDB2777),
+        PlaceType.bar => const Color(0xFF0D9488),
       };
 }
 
@@ -204,11 +211,16 @@ class PlaceModel {
     return parts.isEmpty ? null : parts.join(', ');
   }
 
-  PlaceType get type => categories.any((c) => c.slug == 'hotel')
-      ? PlaceType.hotel
-      : categories.any((c) => c.slug == 'cafe')
-          ? PlaceType.cafe
-          : PlaceType.restaurant;
+  /// Loại chính khi nơi có nhiều loại: khách sạn > giải trí > mua sắm > bar > cà phê > nhà hàng.
+  PlaceType get type {
+    bool has(String slug) => categories.any((c) => c.slug == slug);
+    if (has('hotel')) return PlaceType.hotel;
+    if (has('entertainment')) return PlaceType.entertainment;
+    if (has('shopping')) return PlaceType.shopping;
+    if (has('bar')) return PlaceType.bar;
+    if (has('cafe')) return PlaceType.cafe;
+    return PlaceType.restaurant;
+  }
 
   bool get hasValidLocation =>
       latitude != 0 &&
@@ -325,6 +337,7 @@ class PlaceModel {
     'com': 4, 'pho-bun': 4, 'hai-san': 4, 'lau-nuong': 2, 'quan-nhau': 3,
     'an-vat': 4, 'nhat-han': 4, 'au': 3, 'chay': 3,
     'nha-nghi': 4, 'homestay': 3, 'khach-san': 3,
+    'giai-tri': 3, 'mua-sam': 3, 'bar': 3,
   };
 
   static Iterable<String> get allFallbackAssets => fallbackGroups.entries
@@ -342,6 +355,9 @@ class PlaceModel {
     if (name != null && _fallbackName.hasMatch(name)) return 'assets/fallback/$name';
     final group = switch (type) {
       PlaceType.hotel => 'khach-san',
+      PlaceType.entertainment => 'giai-tri',
+      PlaceType.shopping => 'mua-sam',
+      PlaceType.bar => 'bar',
       PlaceType.cafe => id % 2 == 0 ? 'cafe-coc' : 'cafe',
       _ => _restaurantPool[id % _restaurantPool.length],
     };

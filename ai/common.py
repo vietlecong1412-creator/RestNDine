@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-MODEL_DIR = ROOT / "models" / "review-cls"
+# AI_MODEL_DIR: thử mô hình khác (vd. models/review-cls-v2 sau khi huấn luyện tiếp) mà không ghi đè bản đang dùng
+MODEL_DIR = Path(os.environ["AI_MODEL_DIR"]) if os.environ.get("AI_MODEL_DIR") else ROOT / "models" / "review-cls"
 
 BASE_MODEL = "AITeamVN/Vietnamese_Embedding_v2"
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -21,7 +22,8 @@ SENTIMENTS = ["neg", "neu", "pos"]
 
 # Khía cạnh có nhãn từ điểm thành phần Google (1–5 sao) + khía cạnh chỉ nhận diện bằng từ khoá
 LABELED_ASPECTS = {"food": "Đồ ăn", "service": "Dịch vụ", "ambience": "Bầu không khí", "room": "Phòng", "location": "Vị trí"}
-ASPECTS = {**LABELED_ASPECTS, "price": "Giá cả", "clean": "Vệ sinh", "drink": "Đồ uống", "parking": "Gửi xe"}
+ASPECTS = {**LABELED_ASPECTS, "price": "Giá cả", "clean": "Vệ sinh", "drink": "Đồ uống", "parking": "Gửi xe",
+           "fun": "Trải nghiệm giải trí", "crowd": "Độ đông đúc"}  # fun, crowd: nhóm vui chơi (28/11/2026)
 SUBRATING_KEYS = {"Đồ ăn": "food", "Dịch vụ": "service", "Bầu không khí": "ambience", "Phòng": "room", "Vị trí": "location"}
 
 # Từ khoá (đã bỏ dấu) để biết một câu nói về khía cạnh nào
@@ -47,6 +49,12 @@ ASPECT_KEYWORDS = {
     "clean": ["sach", "sach se", "ve sinh", "ban thiu", "rat ban", "qua ban", "mui hoi", "boc mui", "con gian", "chuot", "nha ve sinh",
               "toilet", "wc", "bui", "clean", "dirty"],
     "parking": ["gui xe", "dau xe", "do xe", "bai xe", "giu xe", "cho de xe", "parking"],
+    # nhóm vui chơi: rạp phim, karaoke, bowling / bi-a, khu trò chơi, bar có nhạc
+    "fun": ["phong hat", "phong chieu", "man hinh", "am thanh", "loa", "micro", "suat chieu", "xem phim", "bo phim",
+            "tro choi", "may game", "choi game", "ban bida", "ban bi a", "lan bowling", "choi bowling", "khu vui choi",
+            "do choi", "dj", "nhac song", "ban nhac", "live music", "san khau"],
+    "crowd": ["dong nguoi", "dong duc", "chen chuc", "xep hang", "qua dong", "rat dong", "vang ve", "vang khach",
+              "it nguoi", "chat cho", "het cho", "het ban"],
 }
 
 

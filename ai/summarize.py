@@ -33,7 +33,7 @@ SCHEMA = {
 
 # Toàn bộ hướng dẫn nằm ở system prompt, dữ liệu từng nơi ở sau: các lượt gọi dùng chung phần đầu dài
 # nên Ollama tái dùng bộ đệm prompt thay vì chép trạng thái ra RAM (bước từng làm GPU laptop treo với qwen3.5).
-SYSTEM = """Bạn là trợ lý tóm tắt đánh giá địa điểm ăn uống/lưu trú cho ứng dụng RestNDine.
+SYSTEM = """Bạn là trợ lý tóm tắt đánh giá địa điểm (ăn uống, lưu trú, vui chơi giải trí, mua sắm) cho ứng dụng RestNDine.
 Chỉ dùng thông tin trong dữ liệu được cung cấp, không thêm chi tiết bên ngoài. Viết tiếng Việt tự nhiên, khách quan.
 
 Dữ liệu gồm: tên địa điểm, số bài đánh giá đã phân tích, tỷ lệ cảm xúc, các khía cạnh được nhắc tới
@@ -191,7 +191,8 @@ lưu ý cân nhắc xứng đáng tương xứng so với kỳ vọng mong đợ
 nghiệp chu đáo tận tâm nhiệt tình niềm nở hời hợt thái độ chất lượng dịch vụ phục vụ tiện nghi tiện lợi thuận tiện
 khách hàng người dùng thực khách lưu trú địa điểm cơ sở cửa hàng tiệm quán nhà hàng khách sạn đa dạng phong phú
 ngon miệng hợp khẩu vị sạch sẽ thoáng đãng mát mẻ yên tĩnh rộng rãi đẹp mắt sang trọng ấm cúng chỉ trích nặng nề
-phân hóa dao động trung bình đạt cung cấp sự việc trường hợp nhận được cho là coi được xem""".split()
+phân hóa dao động trung bình đạt cung cấp sự việc trường hợp nhận được cho là coi được xem
+rạp phim chiếu trung tâm thương mại mua sắm khu vui chơi giải trí quầy bar pub karaoke phòng hát""".split()
 
 
 def _rare_vocab():

@@ -18,6 +18,13 @@ namespace DACS.Helpers
             ["com"] = 4, ["pho-bun"] = 4, ["hai-san"] = 4, ["lau-nuong"] = 2, ["quan-nhau"] = 3,
             ["an-vat"] = 4, ["nhat-han"] = 4, ["au"] = 3, ["chay"] = 3,
             ["nha-nghi"] = 4, ["homestay"] = 3, ["khach-san"] = 3,
+            ["giai-tri"] = 3, ["mua-sam"] = 3, ["bar"] = 3,
+        };
+
+        // Nhóm vui chơi: một ảnh chung cho mỗi loại (slug loại chính → nhóm ảnh)
+        private static readonly (string Slug, string Group)[] LeisureGroups =
+        {
+            ("entertainment", "giai-tri"), ("shopping", "mua-sam"), ("bar", "bar"),
         };
 
         // Thứ tự quan trọng: luật cụ thể đứng trước. Từ khoá viết không dấu, so theo nguyên từ.
@@ -48,10 +55,14 @@ namespace DACS.Helpers
         public static string Url(Place place) =>
             For(place.Id, place.Categories.Select(c => c.Slug), place.GoogleCategory, place.Name);
 
-        /// <param name="slugs">Slug loại chính: "restaurant", "cafe", "hotel".</param>
+        /// <param name="slugs">Slug loại chính: "restaurant", "cafe", "hotel", "entertainment", "shopping", "bar".</param>
         public static string For(int id, IEnumerable<string> slugs, string? googleCategory, string? name)
         {
             var slugSet = slugs.ToHashSet();
+            if (!slugSet.Contains("hotel"))
+                foreach (var (slug, leisureGroup) in LeisureGroups)
+                    if (slugSet.Contains(slug))
+                        return $"/images/fallback/{leisureGroup}-{(id / 7) % Counts[leisureGroup] + 1}.jpg";
             var text = " " + VnText.Fold($"{googleCategory} {name}")
                 .Replace('-', ' ').Replace('|', ' ').Replace('&', ' ').Replace(',', ' ').Replace('.', ' ') + " ";
             text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");

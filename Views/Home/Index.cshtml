@@ -259,6 +259,9 @@
                         <button class="price-chip" data-category="restaurant">🍴 Nhà hàng</button>
                         <button class="price-chip" data-category="cafe">☕ Quán Cafe</button>
                         <button class="price-chip" data-category="hotel">🏨 Khách sạn</button>
+                        <button class="price-chip" data-category="entertainment">🎮 Giải trí</button>
+                        <button class="price-chip" data-category="shopping">🛍️ Mua sắm</button>
+                        <button class="price-chip" data-category="bar">🍸 Bar &amp; pub</button>
                     </div>
                 </div>
 
@@ -401,6 +404,7 @@
         x.isHotel      = slugs.includes('hotel');
         x.isRestaurant = slugs.includes('restaurant');
         x.isCafe       = slugs.includes('cafe');
+        x.type         = placeType(slugs);
     });
 
     // ── Map init ──
@@ -469,22 +473,26 @@
         }, 150);
     }
 
+    // ── Loại địa điểm: nhãn, emoji, màu ghim (thêm loại mới chỉ cần thêm một dòng) ──
+    var PLACE_TYPES = {
+        hotel:         { label: 'Khách sạn',   emoji: '🏨', color: '#2563eb' },
+        entertainment: { label: 'Giải trí',    emoji: '🎮', color: '#7c3aed' },
+        shopping:      { label: 'Mua sắm',     emoji: '🛍️', color: '#db2777' },
+        bar:           { label: 'Bar & pub',   emoji: '🍸', color: '#0d9488' },
+        cafe:          { label: 'Quán cà phê', emoji: '☕', color: '#854d0e' },
+        restaurant:    { label: 'Nhà hàng',    emoji: '🍴', color: '#ef4444' }
+    };
+    // Nơi nhiều loại: lấy loại đứng trước trong PLACE_TYPES (quán vừa cà phê vừa nhà hàng tính là nhà hàng như cũ)
+    function placeType(slugs) {
+        if (slugs.includes('cafe') && slugs.includes('restaurant')) return 'restaurant';
+        return Object.keys(PLACE_TYPES).find(function(k) { return slugs.includes(k); }) || 'restaurant';
+    }
+
     // ── Leaflet custom markers ──
     function makeIcon(r, active) {
-        var isHotel = r.isHotel;
-        var isCafe = r.isCafe && !r.isRestaurant;
-        var color;
-        var emoji;
-        if (isHotel) {
-            color = active ? '#eab308' : '#2563eb'; // Gold active, Blue standard for Hotel
-            emoji = '🏨';
-        } else if (isCafe) {
-            color = active ? '#eab308' : '#854d0e'; // Gold active, Coffee Brown standard for Cafe
-            emoji = '☕';
-        } else {
-            color = active ? '#eab308' : '#ef4444'; // Gold active, Red standard for Restaurant
-            emoji = '🍴';
-        }
+        var t = PLACE_TYPES[r.type];
+        var color = active ? '#eab308' : t.color;  // vàng khi đang chọn
+        var emoji = t.emoji;
         
         var htmlStr = '<div class="g-marker-container' + (active ? ' g-active' : '') + '">' +
             '<svg class="g-marker-svg" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">' +
@@ -589,7 +597,7 @@
     }
     function typeLabel(r) {
         if (r.googleCategory) return r.googleCategory;
-        return r.isHotel ? 'Khách sạn' : (r.isCafe && !r.isRestaurant ? 'Quán cà phê' : 'Nhà hàng');
+        return PLACE_TYPES[r.type].label;
     }
 
     // ── Ảnh minh hoạ theo loại/tên địa điểm, backend chọn sẵn (PlaceFallbackImage.cs) ──
@@ -619,18 +627,9 @@
                 formatDistance(calcDistance(userLatLng.lat,userLatLng.lng,r.latitude,r.longitude))+
                 ' từ bạn</div>';
         }
-        var typeLabel;
-        var typeStyle;
-        if (r.isHotel) {
-            typeLabel = '🏨 Khách sạn';
-            typeStyle = 'color:#2563eb';
-        } else if (r.isRestaurant) {
-            typeLabel = '🍴 Nhà hàng';
-            typeStyle = 'color:#ef4444';
-        } else {
-            typeLabel = '☕ Quán Cafe';
-            typeStyle = 'color:#854d0e';
-        }
+        var t = PLACE_TYPES[r.type];
+        var typeLabel = t.emoji + ' ' + t.label;
+        var typeStyle = 'color:' + t.color;
         
         return '<div class="popup-card">'+
                '<div class="popup-type" style="font-size: 0.7rem; font-weight: 700; ' + typeStyle + '; margin-bottom: 2px;">' + typeLabel + '</div>'+
@@ -899,9 +898,7 @@
         allPlaces.forEach(function(r, i) {
             // Chip loại: chọn nhiều thì lấy nơi thuộc BẤT KỲ loại nào (OR)
             var catOk = activeCategoryFilters.size === 0 ||
-                        (activeCategoryFilters.has('restaurant') && r.isRestaurant) ||
-                        (activeCategoryFilters.has('cafe') && r.isCafe) ||
-                        (activeCategoryFilters.has('hotel') && r.isHotel);
+                        r.categorySlugs.some(function(s) { return activeCategoryFilters.has(s); });
             var textScore = searchScore(r, terms);
             var textOk = textScore > 0;
             var descScore = descTerms.length > 0 ? scorePlace(r, descTerms) : 1;
@@ -1331,7 +1328,7 @@
                     var d = calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude);
                     distBadge = '<span class="fc-dist-badge">📍 '+formatDistance(d)+'</span>';
                 }
-                var label = r.isHotel ? '🏨 Khách sạn' : (r.isRestaurant ? '🍴 Nhà hàng' : '☕ Quán Cafe');
+                var label = PLACE_TYPES[r.type].emoji + ' ' + PLACE_TYPES[r.type].label;
                 return '<div class="fc-slide'+(i === activeIdx ? ' active' : '')+'" data-index="'+i+'" onclick="window.triggerDetailView('+allPlaces.indexOf(r)+')">'+
                     '<img src="'+escapeHtml(r.bannerUrl)+'" alt="'+escapeHtml(r.name)+'" class="fc-img" />'+
                     '<div class="fc-caption">'+

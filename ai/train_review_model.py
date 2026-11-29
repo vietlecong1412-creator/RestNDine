@@ -135,11 +135,13 @@ def step_a(model, tok, train, test):
             apred[:, j] = LogisticRegression(max_iter=2000, class_weight="balanced").fit(xtr[m], atr[m, j]).predict(xte)
     res = score(yte, pred, ate, apred)
     print("[A]", res, flush=True)
-    print(classification_report(yte, pred, target_names=["tiêu cực", "trung lập", "tích cực"], digits=3))
+    print(classification_report(yte, pred, target_names=["tiêu cực", "trung lập", "tích cực"], labels=[0, 1, 2],
+                                digits=3, zero_division=0))
     return res
 
 
-def step_b(model, tok, train, val, test):
+def step_b(model, tok, train, val, test, lr_lora=2e-4, lr_head=1e-3):
+    """lr_lora / lr_head: tốc độ học; huấn luyện tiếp từ mô hình đã fine-tune thì dùng mức thấp hơn."""
     from peft import LoraConfig, get_peft_model
 
     lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
@@ -158,7 +160,8 @@ def step_b(model, tok, train, val, test):
 
     params_lora = [p for n, p in model.encoder.named_parameters() if p.requires_grad]
     params_head = list(model.overall.parameters()) + list(model.aspects.parameters())
-    optim = torch.optim.AdamW([{"params": params_lora, "lr": 2e-4}, {"params": params_head, "lr": 1e-3}], weight_decay=0.01)
+    optim = torch.optim.AdamW([{"params": params_lora, "lr": lr_lora}, {"params": params_head, "lr": lr_head}],
+                              weight_decay=0.01)
     steps = EPOCHS * math.ceil(len(train) / BATCH)
     warm = int(steps * 0.06)
     # khởi động tuyến tính 6% số bước rồi giảm tuyến tính về 0
@@ -199,7 +202,8 @@ def step_b(model, tok, train, val, test):
     yte = np.array([r["label"] for r in test])
     res = score(yte, ov, aspect_targets(test), asp)
     print("[B]", res, flush=True)
-    print(classification_report(yte, ov, target_names=["tiêu cực", "trung lập", "tích cực"], digits=3))
+    print(classification_report(yte, ov, target_names=["tiêu cực", "trung lập", "tích cực"], labels=[0, 1, 2],
+                                digits=3, zero_division=0))
     return res
 
 

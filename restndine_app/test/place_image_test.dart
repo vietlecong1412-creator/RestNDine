@@ -40,7 +40,7 @@ void main() {
 
   test('mọi ảnh minh hoạ có trong app, giống hệt ảnh backend dùng cho web', () {
     final assets = PlaceModel.allFallbackAssets.toList();
-    expect(assets.length, 52);
+    expect(assets.length, 61); // 52 ảnh ăn uống / lưu trú + 9 ảnh nhóm vui chơi (28/11/2026)
     for (final path in assets) {
       final asset = File(path);
       final web = File('../wwwroot/images/fallback/${path.split('/').last}');
