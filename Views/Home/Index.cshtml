@@ -392,6 +392,14 @@
     function fold(text) {
         return (text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
     }
+    var PLACE_TYPES = {
+        hotel:         { label: 'Khách sạn',   emoji: '🏨', color: '#2563eb' },
+        entertainment: { label: 'Giải trí',    emoji: '🎮', color: '#7c3aed' },
+        shopping:      { label: 'Mua sắm',     emoji: '🛍️', color: '#db2777' },
+        bar:           { label: 'Bar & pub',   emoji: '🍸', color: '#0d9488' },
+        cafe:          { label: 'Quán cà phê', emoji: '☕', color: '#854d0e' },
+        restaurant:    { label: 'Nhà hàng',    emoji: '🍴', color: '#ef4444' }
+    };
     allPlaces.forEach(function(x, i) {
         x._idx = i;
         x.categorySlugs = (x.categories || []).map(function(c) { return c.slug; });
@@ -474,14 +482,6 @@
     }
 
     // ── Loại địa điểm: nhãn, emoji, màu ghim (thêm loại mới chỉ cần thêm một dòng) ──
-    var PLACE_TYPES = {
-        hotel:         { label: 'Khách sạn',   emoji: '🏨', color: '#2563eb' },
-        entertainment: { label: 'Giải trí',    emoji: '🎮', color: '#7c3aed' },
-        shopping:      { label: 'Mua sắm',     emoji: '🛍️', color: '#db2777' },
-        bar:           { label: 'Bar & pub',   emoji: '🍸', color: '#0d9488' },
-        cafe:          { label: 'Quán cà phê', emoji: '☕', color: '#854d0e' },
-        restaurant:    { label: 'Nhà hàng',    emoji: '🍴', color: '#ef4444' }
-    };
     // Nơi nhiều loại: lấy loại đứng trước trong PLACE_TYPES (quán vừa cà phê vừa nhà hàng tính là nhà hàng như cũ)
     function placeType(slugs) {
         if (slugs.includes('cafe') && slugs.includes('restaurant')) return 'restaurant';
