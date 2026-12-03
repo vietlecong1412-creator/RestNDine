@@ -2,7 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'dart:io' show Platform;
 
 class AppConfig {
+  // Điện thoại thật: build với --dart-define=API_BASE=https://restndine.onrender.com
+  static const String _apiBase = String.fromEnvironment('API_BASE');
+
   static String get baseUrl {
+    if (_apiBase.isNotEmpty) return _apiBase;
     if (kIsWeb) {
       return 'http://localhost:5229';
     }

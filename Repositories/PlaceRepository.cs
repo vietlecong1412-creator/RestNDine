@@ -211,12 +211,15 @@ namespace DACS.Repositories
 
         public async Task DeleteAsync(int id)
         {
-            var place = await _context.Places.FindAsync(id);
+            var place = await _context.Places.Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id);
             if (place != null)
             {
+                var files = place.Images.Select(i => i.ImageUrl).Append(place.ImageUrl).Append(place.BannerUrl).ToList();
                 _context.Places.Remove(place);
                 await _context.SaveChangesAsync();
                 InvalidatePlaceCaches();
+                // Xoá file sau khi DB đã xoá xong, để lỗi DB không làm mất ảnh của nơi còn tồn tại
+                foreach (var url in files) ImageUpload.TryDelete(url);
             }
         }
     }

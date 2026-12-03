@@ -21,6 +21,8 @@ namespace DACS.Services
     /// </summary>
     public class PlaceReviewService
     {
+        public const int MaxCommentLength = 2000;
+
         private readonly ApplicationDbContext _context;
         private readonly IReviewAnalysisQueue _analysis;
         private readonly Repositories.IPlaceRepository _repo;

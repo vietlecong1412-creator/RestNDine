@@ -284,6 +284,8 @@ namespace DACS.Controllers
         {
             if (string.IsNullOrWhiteSpace(model.Content))
                 return BadRequest(new { success = false, message = "Nội dung bình luận không được để trống." });
+            if (model.Content.Length > PlaceReviewService.MaxCommentLength)
+                return BadRequest(new { success = false, message = $"Bình luận không được vượt quá {PlaceReviewService.MaxCommentLength} ký tự." });
             if (model.Rating is < 1 or > 5)
                 return BadRequest(new { success = false, message = "Hãy chọn từ 1 đến 5 sao." });
 

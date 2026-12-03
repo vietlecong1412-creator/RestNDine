@@ -217,7 +217,6 @@ namespace DACS.Controllers
             var place = await FindManagedAsync(id);
             if (place == null) return Fail(404, "Không tìm thấy địa điểm.");
 
-            var files = place.Images.Select(i => i.ImageUrl).Append(place.ImageUrl).Append(place.BannerUrl).ToList();
             try
             {
                 await _repo.DeleteAsync(id);
@@ -228,7 +227,6 @@ namespace DACS.Controllers
                 // dữ liệu đang bị khoá bởi thao tác khác
                 return Fail(409, "Chưa xoá được địa điểm lúc này, vui lòng thử lại sau.");
             }
-            foreach (var url in files) ImageUpload.TryDelete(url);
             return Ok(new { success = true, message = "Đã xoá địa điểm." });
         }
 

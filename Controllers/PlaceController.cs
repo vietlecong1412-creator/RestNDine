@@ -129,7 +129,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> Edit(int id)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             ViewBag.AllCategories = await _context.PlaceCategories.ToListAsync();
@@ -145,7 +145,7 @@ namespace DACS.Controllers
             if (id != updated.Id) return BadRequest();
 
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             ModelState.Remove("Categories");
@@ -203,7 +203,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
             return View(place);
         }
@@ -213,7 +213,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             await _repo.DeleteAsync(id);
@@ -232,7 +232,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> Payment(int id)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             if (!BannerPaymentService.CanRequestBanner(place) && !User.IsInRole("Admin"))
@@ -251,7 +251,7 @@ namespace DACS.Controllers
             Microsoft.AspNetCore.Http.IFormFile paymentProof)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             if (!BannerPaymentService.CanRequestBanner(place) && !User.IsInRole("Admin"))
@@ -288,7 +288,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> DeleteBanner(int id)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             place.BannerUrl       = null;
@@ -305,7 +305,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> UploadBannerImage(int id, Microsoft.AspNetCore.Http.IFormFile bannerImage)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             if (place.BannerStatus != BannerStatus.Active && !User.IsInRole("Admin"))
@@ -320,22 +320,16 @@ namespace DACS.Controllers
             }
             else
             {
-                var newBannerUrl = await ImageUpload.SaveAsync(bannerImage, "banners");
-
-                // Xóa ảnh cũ nếu có để tránh rác server
-                if (!string.IsNullOrEmpty(place.BannerUrl))
-                {
-                    var oldPath = System.IO.Path.Combine(
-                        System.IO.Directory.GetCurrentDirectory(), "wwwroot", place.BannerUrl.TrimStart('/'));
-                    if (System.IO.File.Exists(oldPath))
-                    {
-                        try { System.IO.File.Delete(oldPath); } catch {}
-                    }
-                }
-
-                place.BannerUrl = newBannerUrl;
+                var oldBannerUrl = place.BannerUrl;
+                place.BannerUrl = await ImageUpload.SaveAsync(bannerImage, "banners");
+                // Ảnh mới của chủ quán phải được Admin duyệt lại trước khi hiện trên trang chủ
+                bool isAdmin = User.IsInRole("Admin");
+                if (!isAdmin) place.BannerStatus = BannerStatus.PendingPayment;
                 await _repo.UpdateAsync(place);
-                TempData["Success"] = "Đã tải lên/cập nhật ảnh banner thành công!";
+                ImageUpload.TryDelete(oldBannerUrl);
+                TempData["Success"] = isAdmin
+                    ? "Đã cập nhật ảnh banner thành công!"
+                    : "Đã tải ảnh banner mới, đang chờ Admin duyệt lại.";
             }
 
             return RedirectToAction("Details", new { id });
@@ -348,7 +342,8 @@ namespace DACS.Controllers
         [Authorize]
         public async Task<IActionResult> AddComment(int placeId, string content, int rating = 0)
         {
-            if (string.IsNullOrWhiteSpace(content) || rating is < 1 or > 5) return BadRequest();
+            if (string.IsNullOrWhiteSpace(content) || content.Length > PlaceReviewService.MaxCommentLength || rating is < 1 or > 5)
+                return BadRequest();
             var place = await _repo.GetByIdAsync(placeId);
             if (place == null || !PlaceAccess.CanView(place, User)) return NotFound();
 
@@ -385,7 +380,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> AddImage(int placeId, Microsoft.AspNetCore.Http.IFormFile image)
         {
             var place = await _repo.GetByIdAsync(placeId);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             if (await ImageUpload.ValidateAsync(image) is string imageError)
@@ -406,24 +401,17 @@ namespace DACS.Controllers
         [Authorize(Roles = "Owner,Admin")]
         public async Task<IActionResult> DeleteImage(int imageId, int placeId)
         {
-            var img = await _context.PlaceImages.FindAsync(imageId);
+            // Ảnh phải thuộc đúng placeId, nếu không chủ quán này xoá được ảnh của quán khác
+            var img = await _context.PlaceImages.FirstOrDefaultAsync(i => i.Id == imageId && i.PlaceId == placeId);
             if (img == null) return NotFound();
 
             var place = await _repo.GetByIdAsync(placeId);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
-
-            if (!string.IsNullOrEmpty(img.ImageUrl))
-            {
-                var physPath = System.IO.Path.Combine(
-                    System.IO.Directory.GetCurrentDirectory(), "wwwroot",
-                    img.ImageUrl.TrimStart('/').Replace('/', System.IO.Path.DirectorySeparatorChar));
-                if (System.IO.File.Exists(physPath))
-                    System.IO.File.Delete(physPath);
-            }
 
             _context.PlaceImages.Remove(img);
             await _context.SaveChangesAsync();
+            ImageUpload.TryDelete(img.ImageUrl);
 
             TempData["Success"] = "Đã xóa ảnh!";
             return RedirectToAction("Details", new { id = placeId });
@@ -437,7 +425,7 @@ namespace DACS.Controllers
         public async Task<IActionResult> VnpayCheckout(int id, Microsoft.AspNetCore.Http.IFormFile bannerImage)
         {
             var place = await _repo.GetByIdAsync(id);
-            if (place == null || (place.OwnerId != _userManager.GetUserId(User) && !User.IsInRole("Admin")))
+            if (place == null || !PlaceAccess.CanManage(place, User))
                 return Unauthorized();
 
             if (!BannerPaymentService.CanRequestBanner(place))
