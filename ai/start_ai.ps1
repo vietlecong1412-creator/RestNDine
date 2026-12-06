@@ -1,4 +1,4 @@
-# Khởi động AI của RestNDine trên máy: Ollama (Qwen3.5-4B) + dịch vụ phân tích (cổng 8008).
+﻿# Khởi động AI của RestNDine trên máy: Ollama (Qwen3.5-4B) + dịch vụ phân tích (cổng 8008).
 # Chạy: powershell -ExecutionPolicy Bypass -File ai\start_ai.ps1
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path

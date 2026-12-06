@@ -1,4 +1,4 @@
-# Bật AI trên máy + Cloudflare Tunnel để bản web trên Render dùng được trợ lý AI.
+﻿# Bật AI trên máy + Cloudflare Tunnel để bản web trên Render dùng được trợ lý AI.
 # Chạy: powershell -ExecutionPolicy Bypass -File ai\demo.ps1   (Ctrl+C để tắt cả hai)
 # In ra Ai__ServiceUrl và Ai__Key để dán vào Environment của dịch vụ trên Render.
 $ErrorActionPreference = 'Stop'
