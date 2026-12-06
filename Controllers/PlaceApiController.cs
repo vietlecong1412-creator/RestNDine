@@ -289,8 +289,12 @@ namespace DACS.Controllers
             var ids = hits.Select(h => h.Id).ToList();
             var info = await _context.Places.AsNoTracking()
                 .Where(p => ids.Contains(p.Id) && p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
-                .Select(p => new { p.Id, p.Latitude, p.Longitude, p.PriceMin })
+                .Select(p => new { p.Id, p.Latitude, p.Longitude, p.PriceMin, Slugs = p.Categories.Select(c => c.Slug).ToList() })
                 .ToDictionaryAsync(p => p.Id);
+            // Câu hỏi nói rõ loại hình ("khách sạn…", "cà phê…") thì chỉ giữ nơi đúng loại; không nơi nào đúng loại thì giữ nguyên
+            var types = AskQuery.PlaceTypes(q);
+            var typed = hits.Where(h => info.TryGetValue(h.Id, out var p) && p.Slugs.Any(types.Contains)).ToList();
+            if (typed.Count > 0) hits = typed;
             var maxPrice = AskQuery.MaxPriceVnd(q);
             var results = hits
                 .Where(h => info.ContainsKey(h.Id))
