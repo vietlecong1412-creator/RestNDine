@@ -24,9 +24,7 @@ class PlaceService {
     try {
       final response = await _api.dio.get('/api/places/categories');
       if (response.data is List) {
-        return (response.data as List)
-            .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
-            .toList();
+        return (response.data as List).map((e) => CategoryModel.fromJson(e as Map<String, dynamic>)).toList();
       }
       return [];
     } catch (_) {
@@ -41,9 +39,7 @@ class PlaceService {
     try {
       final response = await _api.dio.get('/api/places');
       if (response.data is List) {
-        return (response.data as List)
-            .map((e) => PlaceModel.fromJson(e as Map<String, dynamic>))
-            .toList();
+        return (response.data as List).map((e) => PlaceModel.fromJson(e as Map<String, dynamic>)).toList();
       }
       throw const ApiException('Dữ liệu trả về không hợp lệ.');
     } catch (e) {
@@ -70,7 +66,10 @@ class PlaceService {
     try {
       final response = await _api.dio.get('/api/places', queryParameters: {'amenities': labels});
       if (response.data is List) {
-        return {for (final e in response.data as List) if (e is Map && e['id'] is int) e['id'] as int};
+        return {
+          for (final e in response.data as List)
+            if (e is Map && e['id'] is int) e['id'] as int,
+        };
       }
       throw const ApiException('Dữ liệu trả về không hợp lệ.');
     } catch (e) {
@@ -115,12 +114,21 @@ class PlaceService {
   /// Hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa): id và lý do của tối đa 3 nơi.
   /// Ném [ApiException] kèm lời báo của server (vd. trợ lý AI chưa bật).
   /// [message]: câu server nói khi không có nơi nào hợp (chưa rõ câu hỏi, hoặc lọc giá / khoảng cách hết).
-  Future<({List<(int, String?)> hits, String? message})> ask(String question, {double? lat, double? lng}) async {
+  Future<({List<(int, String?)> hits, String? message})> ask(
+    String question, {
+    double? lat,
+    double? lng,
+    bool center = false,
+  }) async {
     try {
-      final response = await _api.dio.get('/api/places/ask', queryParameters: {
-        'q': question,
-        if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
-      });
+      final response = await _api.dio.get(
+        '/api/places/ask',
+        queryParameters: {
+          'q': question,
+          if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
+          if (center) 'center': true,
+        },
+      );
       return (
         hits: [
           for (final e in (response.data['results'] as List? ?? const []))
@@ -154,14 +162,17 @@ class PlaceService {
     bool withPhotos = false,
   }) async {
     try {
-      final response = await _api.dio.get('/api/places/$placeId/reviews', queryParameters: {
-        'sort': sort.name,
-        'page': page,
-        'pageSize': pageSize,
-        if (stars.isNotEmpty) 'stars': stars.toList(),
-        if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
-        if (withPhotos) 'withPhotos': true,
-      });
+      final response = await _api.dio.get(
+        '/api/places/$placeId/reviews',
+        queryParameters: {
+          'sort': sort.name,
+          'page': page,
+          'pageSize': pageSize,
+          if (stars.isNotEmpty) 'stars': stars.toList(),
+          if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+          if (withPhotos) 'withPhotos': true,
+        },
+      );
       return ReviewPage.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
       throw ApiException.from(e, fallback: 'Không tải được bài đánh giá.');
@@ -205,8 +216,6 @@ class PlaceService {
       throw ApiException.from(e, fallback: 'Không lưu được địa điểm.');
     }
   }
-
-
 
   /// Ném [ApiException] kèm lý do khi server từ chối.
   Future<PlaceCommentModel> addComment(int placeId, String content, int rating) async {

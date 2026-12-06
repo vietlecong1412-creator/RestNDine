@@ -44,6 +44,17 @@ namespace DACS.Helpers
             return Types.Where(t => t.Words.IsMatch(q)).Select(t => t.Slug).ToHashSet();
         }
 
+        /// <summary>
+        /// Chọn [take] nơi từ danh sách đã theo độ khớp: trong nhóm khớp ngang nhau (Score của AI ≥ 85% [best], điểm của
+        /// nơi khớp nhất trước khi lọc khoảng cách) nơi gần lên trước; thiếu thì lấy tiếp theo độ khớp.
+        /// Nơi khớp kém hẳn không vượt lên chỉ vì gần.
+        /// </summary>
+        public static List<T> Rerank<T>(IList<(T Item, double Km, double Score)> byRelevance, double best, int take = 3)
+        {
+            var close = byRelevance.Where(c => c.Score >= best * 0.85).OrderBy(c => c.Km);
+            return close.Concat(byRelevance.Where(c => c.Score < best * 0.85)).Take(take).Select(c => c.Item).ToList();
+        }
+
         /// <summary>Tự kiểm khi chạy ở chế độ Debug (Program.cs), vì dự án không có bộ test C#.</summary>
         public static void SelfCheck()
         {
@@ -57,6 +68,12 @@ namespace DACS.Helpers
             System.Diagnostics.Debug.Assert(PlaceTypes("chỗ cho trẻ em vui chơi").SetEquals(new[] { "entertainment" }));
             System.Diagnostics.Debug.Assert(PlaceTypes("phở bò ngon gần đây").Count == 0);
             System.Diagnostics.Debug.Assert(PlaceTypes("barber shop").Count == 0);
+            // a khớp nhất nhưng xa 8 km; b, c khớp ngang nhau và gần hơn; d gần nhất nhưng khớp kém hẳn
+            var c = new[] { ("a", 8.0, 1.0), ("b", 1.0, 0.9), ("c", 0.5, 0.86), ("d", 0.1, 0.6) };
+            System.Diagnostics.Debug.Assert(string.Join("", Rerank(c, best: 1.0)) == "cba");
+            System.Diagnostics.Debug.Assert(string.Join("", Rerank(c, best: 1.0, take: 4)) == "cbad");
+            // nơi khớp nhất (1.0) đã bị lọc vì xa: mốc vẫn theo nó, nơi 0.8 không được kéo lên
+            System.Diagnostics.Debug.Assert(string.Join("", Rerank(new[] { ("b", 5.0, 0.9), ("d", 0.1, 0.8) }, best: 1.0)) == "bd");
         }
     }
 }

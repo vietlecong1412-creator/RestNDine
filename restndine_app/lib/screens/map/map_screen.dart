@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
+
 import '../../config/app_theme.dart';
 import '../../config/map_tiles.dart';
 import '../../models/place_model.dart';
@@ -113,11 +114,13 @@ class _MapScreenState extends State<MapScreen> {
     _fittedRoute = key;
     _cameraTouched = true;
     final top = MediaQuery.paddingOf(context).top;
-    _map.fitCamera(CameraFit.coordinates(
-      coordinates: result.points,
-      padding: EdgeInsets.fromLTRB(48, top + 48, 48, 330),
-      maxZoom: 17,
-    ));
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: result.points,
+        padding: EdgeInsets.fromLTRB(48, top + 48, 48, 330),
+        maxZoom: 17,
+      ),
+    );
   }
 
   /// Nút "Vị trí của tôi": xin quyền nếu cần, đưa camera tới đủ gần để thấy các quán xung quanh.
@@ -169,9 +172,11 @@ class _MapScreenState extends State<MapScreen> {
   /// Chạm vào nhân vật rồi hỏi: tối đa 3 nơi (có toạ độ) kèm lý do từ GET /api/places/ask.
   Future<({List<(PlaceModel, String?)> results, String? error})> _askMascot(String q) async {
     final prov = context.read<PlaceProvider>();
+    // Chưa có vị trí thì tìm quanh tâm bản đồ (center: máy chủ không ghi "cách bạn x km")
     final pos = _location.position;
+    final at = pos ?? (_mapReady ? _map.camera.center : null);
     try {
-      final r = await PlaceService().ask(q, lat: pos?.latitude, lng: pos?.longitude);
+      final r = await PlaceService().ask(q, lat: at?.latitude, lng: at?.longitude, center: pos == null && at != null);
       return (
         results: [
           for (final (id, reason) in r.hits)
@@ -219,13 +224,10 @@ class _MapScreenState extends State<MapScreen> {
   void _fitTo(List<PlaceModel> places) {
     if (!_mapReady || !mounted) return;
     _cameraTouched = true;
-    final points = searchFocusPoints(
-      [
-        for (final p in places)
-          if (p.hasValidLocation) LatLng(p.latitude, p.longitude),
-      ],
-      user: _location.position,
-    );
+    final points = searchFocusPoints([
+      for (final p in places)
+        if (p.hasValidLocation) LatLng(p.latitude, p.longitude),
+    ], user: _location.position);
     if (points.isEmpty) return;
     if (points.length == 1) {
       _map.move(points.first, 16);
@@ -233,11 +235,7 @@ class _MapScreenState extends State<MapScreen> {
     }
     final top = MediaQuery.paddingOf(context).top;
     _map.fitCamera(
-      CameraFit.coordinates(
-        coordinates: points,
-        padding: EdgeInsets.fromLTRB(48, top + 140, 48, 120),
-        maxZoom: 16,
-      ),
+      CameraFit.coordinates(coordinates: points, padding: EdgeInsets.fromLTRB(48, top + 140, 48, 120), maxZoom: 16),
     );
   }
 
@@ -245,11 +243,7 @@ class _MapScreenState extends State<MapScreen> {
     _cameraTouched = true;
     prov.selectPlace(place);
     // Dời tâm lên một chút để thẻ xem trước không che marker
-    _map.move(
-      LatLng(place.latitude, place.longitude),
-      math.max(_map.camera.zoom, 15),
-      offset: const Offset(0, -70),
-    );
+    _map.move(LatLng(place.latitude, place.longitude), math.max(_map.camera.zoom, 15), offset: const Offset(0, -70));
   }
 
   /// Phóng tới khu có địa điểm gần tâm bản đồ nhất: thu nhỏ hết cỡ thì tâm có thể đang ở biển
@@ -361,9 +355,7 @@ class _MapScreenState extends State<MapScreen> {
                   onTap: (_, __) {
                     if (!routing) prov.selectPlace(null);
                   },
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
+                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
                 ),
                 children: [
                   MapTiles.layer(),
@@ -497,12 +489,12 @@ class _MapScreenState extends State<MapScreen> {
                   child: routing
                       ? const RoutePanel(key: ValueKey('route'))
                       : selected == null
-                          ? const SizedBox.shrink(key: ValueKey('none'))
-                          : _PlacePreviewCard(
-                              key: ValueKey(selected.id),
-                              place: selected,
-                              onClose: () => prov.selectPlace(null),
-                            ),
+                      ? const SizedBox.shrink(key: ValueKey('none'))
+                      : _PlacePreviewCard(
+                          key: ValueKey(selected.id),
+                          place: selected,
+                          onClose: () => prov.selectPlace(null),
+                        ),
                 ),
               ),
 
@@ -562,10 +554,7 @@ class _ResultNotice extends StatelessWidget {
             color: empty ? colors.danger : context.scheme.primary,
           ),
           const SizedBox(width: 6),
-          Text(
-            empty ? 'Không có địa điểm phù hợp' : '$count địa điểm phù hợp',
-            style: context.text.labelMedium,
-          ),
+          Text(empty ? 'Không có địa điểm phù hợp' : '$count địa điểm phù hợp', style: context.text.labelMedium),
           TextButton(
             onPressed: onClear,
             style: TextButton.styleFrom(
@@ -594,11 +583,7 @@ class _PopIn extends StatelessWidget {
       ignoring: !show,
       child: ExcludeSemantics(
         excluding: !show,
-        child: AnimatedScale(
-          scale: show ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          child: child,
-        ),
+        child: AnimatedScale(scale: show ? 1 : 0, duration: const Duration(milliseconds: 180), child: child),
       ),
     );
   }
@@ -631,10 +616,7 @@ class _MapButton extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: colors.softShadow),
             child: busy
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
+                ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2.5))
                 : Icon(icon, color: colors.textPrimary),
           ),
         ),
@@ -673,10 +655,7 @@ class _ZoomInHint extends StatelessWidget {
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: colors.softShadow,
-                  ),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), boxShadow: colors.softShadow),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -757,9 +736,7 @@ class _PlacePreviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: colors.shadow, blurRadius: 24, offset: const Offset(0, 8)),
-        ],
+        boxShadow: [BoxShadow(color: colors.shadow, blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -776,11 +753,7 @@ class _PlacePreviewCard extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: SizedBox(
-                        width: 86,
-                        height: 86,
-                        child: PlaceImage(place: place, displayWidth: 86),
-                      ),
+                      child: SizedBox(width: 86, height: 86, child: PlaceImage(place: place, displayWidth: 86)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

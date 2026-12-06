@@ -988,8 +988,10 @@
     allPlaces.forEach(function (r) { placeById[r.id] = r; });
     // Bấm vào nhân vật: hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa)
     async function mascotAsk(q) {
-        var url = '/api/places/ask?q=' + encodeURIComponent(q) +
-            (userLatLng ? '&lat=' + userLatLng.lat + '&lng=' + userLatLng.lng : '');
+        // Chưa biết vị trí thì tìm quanh tâm bản đồ (center=true: máy chủ không ghi "cách bạn x km")
+        var c = userLatLng || map.getCenter();
+        var url = '/api/places/ask?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng +
+            (userLatLng ? '' : '&center=true');
         try {
             var res = await fetch(url), d = await res.json();
             if (!res.ok) return { error: d.message || 'Mình đang bận, bạn thử lại sau nhé.' };
