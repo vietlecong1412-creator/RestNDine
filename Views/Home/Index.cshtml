@@ -270,6 +270,7 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <button type="button" class="gm-chip" id="f-saved" title="Chỉ hiện nơi bạn đã lưu">★ Đã lưu</button>
+                        <button type="button" class="gm-chip" id="f-share" title="Xem, chia sẻ và đi food tour danh sách đã lưu">🔗 Chia sẻ danh sách</button>
                     }
                     <button type="button" class="gm-chip" id="f-open">🕒 Đang mở cửa</button>
                     <select class="gm-chip" id="f-rating" aria-label="Lọc theo đánh giá">
@@ -384,6 +385,8 @@
 <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js" integrity="sha384-RLIyj5q1b5XJTn0tqUhucRZe40nFTocRP91R/NkRJHwAe4XxnTV77FXy/vGLiec2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <link rel="stylesheet" href="~/css/place-panel.css" asp-append-version="true" />
 <script src="~/js/place-panel.js" asp-append-version="true"></script>
+<link rel="stylesheet" href="~/css/mascot.css" asp-append-version="true" />
+<script src="~/js/mascot.js" asp-append-version="true"></script>
 <script>
 (function () {
     // ── Combined Data ──
@@ -423,15 +426,25 @@
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     // ── Map Tile Layers ──
-    var voyagerTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    // Esri chỉ chạy HTTP/1.1 nên trình duyệt tải 6 ô một lúc mỗi tên miền: chia ô cho 2 tên miền cùng dữ liệu (server/services),
+    // và tải sẵn thêm 1 vòng ô quanh khung nhìn để kéo bản đồ là thấy ô ngay thay vì ô xám chờ tải.
+    // shortcut: ghi đè hàm nội bộ _getTiledPixelBounds của Leaflet 1.9.4; nâng Leaflet thì kiểm tra lại.
+    var EsriTiles = L.TileLayer.extend({
+        options: { subdomains: ['server', 'services'] },
+        _getTiledPixelBounds: function (center) {
+            var b = L.TileLayer.prototype._getTiledPixelBounds.call(this, center), ring = this.getTileSize();
+            return L.bounds(b.min.subtract(ring), b.max.add(ring));
+        }
+    });
+    var voyagerTiles = new EsriTiles('https://{s}.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri',
         maxNativeZoom: 19,
         maxZoom: 20
     }).addTo(map);
 
     var darkTiles = L.layerGroup([
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 20 }),
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 20 })
+        new EsriTiles('https://{s}.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 20 }),
+        new EsriTiles('https://{s}.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 20 })
     ]);
 
     // ── Synchronized Map Theme Selector Event ──
@@ -685,6 +698,7 @@
     // ── Show Place Detail View inside Sidebar ──
     function showPlaceDetail(r, idx) {
         if (!r) return;
+        mascotStop();   // danh sách sắp bị khung chi tiết thay chỗ
         
         // Tự động mở rộng (expand) sidebar nếu đang thu gọn (toggle off)
         var sidebar = document.querySelector('.map-sidebar');
@@ -889,6 +903,10 @@
         return score;
     }
 
+    function dist(r) {
+        return (userLatLng && r.latitude) ? calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude) : 9999;
+    }
+
     function applyFilters() {
         var qRaw = (document.getElementById('search-input').value || '').trim();
         document.getElementById('clear-search').style.display = qRaw ? 'block' : 'none';
@@ -918,9 +936,6 @@
             if (pass) scored.push({ r: r, i: i, score: terms.length ? textScore : descScore });
         });
 
-        function dist(r) {
-            return (userLatLng && r.latitude) ? calcDistance(userLatLng.lat, userLatLng.lng, r.latitude, r.longitude) : 9999;
-        }
         var sorters = {
             rating: function(a, b) { return (b.r.rating || 0) - (a.r.rating || 0) || (b.r.reviewCount - a.r.reviewCount); },
             reviews: function(a, b) { return (b.r.reviewCount || 0) - (a.r.reviewCount || 0); },
@@ -942,6 +957,99 @@
             hint.style.display = 'none';
         }
         render(filtered);
+        mascotAfterSearch(filtered);
+    }
+
+    // ── Nhân vật gợi ý (wwwroot/js/mascot.js): gõ tìm xong thì kéo ghim của một nơi gần bạn ra giữa bản đồ,
+    //    nhân vật nhảy tới chỉ vào ghim ──
+    var mascotTimer = 0, mascotQuery = '', mascotPanning = false;
+    function mascotAfterSearch(list) {
+        mascotStop();   // kết quả đổi: thôi chỉ ghim cũ
+        var q = ((document.getElementById('search-input').value || '').trim() + ' ' + descTerms.join(' ')).trim();
+        if (!q) { mascotQuery = ''; return; }
+        if (q === mascotQuery || !list.length) return;   // chỉ đổi bộ lọc, giữ từ khoá: không gợi ý lại
+        mascotTimer = setTimeout(function () {
+            mascotQuery = q;
+            // 20 kết quả đầu có ghim (đã xếp theo độ liên quan); biết vị trí thì lấy 5 nơi gần nhất trong đó
+            var pool = list.filter(function (r) { return markers[r._idx]; }).slice(0, 20);
+            if (userLatLng) pool.sort(function (a, b) { return dist(a) - dist(b); });
+            Mascot.suggest(pool.slice(0, 5).map(mascotPlace));
+        }, 900);   // đợi gõ xong
+    }
+    // Một nơi theo dạng nhân vật cần (wwwroot/js/mascot.js)
+    function mascotPlace(r) {
+        return { id: r.id, name: r.name, rating: r.rating, reviewCount: r.reviewCount,
+                 show: function () { return showPin(markers[r._idx]); },
+                 // Ghim vàng như khi đang chọn; nơi đang mở chi tiết thì giữ nguyên
+                 highlight: function (on) { if (r._idx !== activeIdx) markers[r._idx].setIcon(makeIcon(r, on)); },
+                 open: function () { showPlaceDetail(r, r._idx); } };
+    }
+    var placeById = {};
+    allPlaces.forEach(function (r) { placeById[r.id] = r; });
+    // Bấm vào nhân vật: hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa)
+    async function mascotAsk(q) {
+        var url = '/api/places/ask?q=' + encodeURIComponent(q) +
+            (userLatLng ? '&lat=' + userLatLng.lat + '&lng=' + userLatLng.lng : '');
+        try {
+            var res = await fetch(url), d = await res.json();
+            if (!res.ok) return { error: d.message || 'Mình đang bận, bạn thử lại sau nhé.' };
+            if (!d.results.length) return { error: d.message };
+            return { results: d.results.map(function (x) { return [placeById[x.id], x.reason]; })
+                .filter(function (x) { return x[0] && markers[x[0]._idx]; })
+                .map(function (x) { var m = mascotPlace(x[0]); m.reason = x[1]; return m; }) };
+        } catch (e) {
+            return { error: 'Không kết nối được máy chủ.' };
+        }
+    }
+    // "Hôm nay ăn gì?": quán ăn đang mở trong 3 km quanh bạn (chưa biết vị trí thì quanh tâm bản đồ)
+    function mascotSpin() {
+        var c = userLatLng || map.getCenter();
+        return Promise.resolve(allPlaces.filter(function (r) {
+            return r.type === 'restaurant' && r.openNow === true && markers[r._idx] &&
+                calcDistance(c.lat, c.lng, r.latitude, r.longitude) <= 3;
+        }).map(mascotPlace));
+    }
+    function mascotStop() {
+        clearTimeout(mascotTimer);
+        Mascot.home();
+    }
+    // Người dùng tự kéo / phóng bản đồ thì ghim đang chỉ trôi đi: nhân vật về góc (lần kéo của nhân vật thì bỏ qua)
+    map.on('movestart', function () { if (!mascotPanning) Mascot.home(); });
+
+    // Chạy move() rồi chờ bản đồ dừng (moveend); quá 2,5 giây thì thôi chờ
+    function afterMove(move) {
+        return new Promise(function (resolve) {
+            var t = setTimeout(done, 2500);
+            function done() { clearTimeout(t); map.off('moveend', done); resolve(); }
+            map.on('moveend', done);
+            move();
+        });
+    }
+    // Tâm bản đồ để điểm ll nằm giữa phần bản đồ đang thấy: trừ thanh bên (máy tính) hoặc khay danh sách
+    // (điện thoại) và phần khung dài quá mép dưới màn hình
+    function centerFor(ll, z) {
+        var c = map.getContainer().getBoundingClientRect(), s = document.querySelector('.map-sidebar').getBoundingClientRect();
+        var left = c.left, right = c.right, top = Math.max(c.top, 0), bottom = Math.min(c.bottom, innerHeight);
+        if (innerWidth <= 768) bottom = Math.min(bottom, s.top); else left = Math.max(left, s.right);
+        var want = L.point((left + right) / 2 - c.left, (top + bottom) / 2 - c.top);
+        return map.unproject(map.project(ll, z).subtract(want.subtract(map.getSize().divideBy(2))), z);
+    }
+    // Kéo ghim ra giữa (phóng to ít nhất mức 16), ghim còn trong cụm thì mở cụm; trả về phần tử ghim
+    async function showPin(m) {
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        mascotPanning = true;
+        try {
+            var z = Math.max(map.getZoom(), 16), c = centerFor(m.getLatLng(), z);
+            await afterMove(function () { still ? map.setView(c, z, { animate: false }) : map.flyTo(c, z, { duration: 0.8 }); });
+            if (markerClusterGroup.getVisibleParent(m) !== m) {
+                await new Promise(function (r) { markerClusterGroup.zoomToShowLayer(m, r); setTimeout(r, 2500); });
+                await afterMove(function () { map.panTo(centerFor(m.getLatLng(), map.getZoom()), { animate: !still }); });
+            }
+            await new Promise(function (r) { setTimeout(r, 350); });   // chờ hiệu ứng tách cụm (0,3 giây) xong mới đo ghim
+            return m.getElement() || null;
+        } finally {
+            mascotPanning = false;
+        }
     }
 
     // ── Build map markers (bulk add to cluster group) ──
@@ -1024,6 +1132,12 @@
             fSavedBtn.classList.toggle('active', fSaved);
             applyFilters();
         });
+        document.getElementById('f-share').addEventListener('click', function() {
+            fetch('/api/saved/share', { credentials: 'same-origin' })
+                .then(function(res) { if (!res.ok) throw new Error(); return res.json(); })
+                .then(function(d) { location.href = d.path; })
+                .catch(function() { showToast('Không tạo được link chia sẻ.', 'error'); });
+        });
         document.addEventListener('pp:saved', function(e) {
             if (e.detail.saved) savedIds.add(e.detail.id); else savedIds.delete(e.detail.id);
             if (fSaved) applyFilters();
@@ -1068,7 +1182,7 @@
     // ── "Tìm kiếm khu vực này" sau khi kéo / zoom bản đồ ──
     var searchAreaBtn = document.getElementById('btn-search-area');
     var ignoreMove = true;
-    map.on('movestart', function() { if (!ignoreMove && !areaBounds) searchAreaBtn.style.display = ''; });
+    map.on('movestart', function() { if (!ignoreMove && !areaBounds && !mascotPanning) searchAreaBtn.style.display = ''; });   // nhân vật tự kéo bản đồ thì không tính
     setTimeout(function() { ignoreMove = false; }, 1500);
     searchAreaBtn.addEventListener('click', function() {
         if (areaBounds) {
@@ -1483,7 +1597,8 @@
                 if (e) e.stopPropagation();
                 var isCollapsed = sidebar.classList.toggle('collapsed');
                 mapLayout.classList.toggle('sidebar-collapsed', isCollapsed);
-                
+                mascotStop();   // ô đang được chỉ bị thu vào
+
                 var isMobileNow = window.innerWidth <= 768;
                 
                 // Desktop button uses text arrow icon
@@ -1531,6 +1646,7 @@
     initMobileSidebarToggle();
     renderDealsCarousel();
     renderDealsBannerSection();
+    Mascot.init(document.querySelector('.map-layout'), { ask: mascotAsk, spin: mascotSpin });
 
     // Không hiện thông báo "Tìm thấy N địa điểm" mỗi lần tải trang: số đã có trên thanh bên, thông báo che nội dung trên điện thoại
 

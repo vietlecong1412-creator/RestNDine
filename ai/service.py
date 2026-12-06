@@ -6,11 +6,13 @@ Bộ phân loại chạy trên CPU theo mặc định (đặt AI_DEVICE=cuda đ�
   .venv\\Scripts\\python -m uvicorn service:app --host 127.0.0.1 --port 8008
 """
 import asyncio
+import hmac
 import os
 import time
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from analyze import Analyzer
 from common import LLM_MODEL, OLLAMA_URL
@@ -18,8 +20,29 @@ from pipeline import classify, open_db, summarize_place
 from summarize import summarize
 
 app = FastAPI(title="RestNDine AI")
+# Mở ra ngoài qua Cloudflare Tunnel (cho bản trên Render): yêu cầu đi qua Cloudflare luôn có header
+# Cf-Connecting-IP và phải kèm X-Ai-Key = AI_KEY. Web chạy trên máy gọi thẳng 127.0.0.1 nên không cần khoá.
+AI_KEY = os.environ.get("AI_KEY", "")
+
+
+@app.middleware("http")
+async def require_key_from_tunnel(request: Request, call_next):
+    if "cf-connecting-ip" in request.headers and not (
+            AI_KEY and hmac.compare_digest(request.headers.get("x-ai-key", ""), AI_KEY)):
+        return JSONResponse({"detail": "Thiếu hoặc sai X-Ai-Key"}, status_code=401)
+    return await call_next(request)
+
+
 _lock = asyncio.Lock()  # mỗi lúc một việc: tránh hai lượt cùng giành CPU/GPU
 _state = {}
+
+
+def searcher():
+    # Nạp chậm: lần hỏi đầu mất vài giây nạp bộ mã hoá; chưa dựng chỉ mục (search.py build) thì báo lỗi
+    if "search" not in _state:
+        from search import Encoder, Searcher
+        _state["search"] = Searcher(Encoder())
+    return _state["search"]
 
 
 def analyzer():
@@ -63,9 +86,26 @@ def _run(place_id):
 
 
 @app.post("/analyze/place/{place_id}")
-async def analyze_place(place_id: int):
+async def analyze_place(place_id: int, request: Request):
+    # Phân tích đọc/ghi CSDL trên máy (SQL Server). Bản trên Render dùng Supabase nên gọi qua tunnel chỉ ghi đè
+    # nhầm dữ liệu máy và chiếm GPU giữa buổi demo: chỉ nhận yêu cầu gọi thẳng trên máy.
+    if "cf-connecting-ip" in request.headers:
+        raise HTTPException(403, "Phân tích bình luận chỉ chạy cho web trên máy (CSDL SQL Server cục bộ)")
     async with _lock:
         try:
             return await asyncio.to_thread(_run, place_id)
         except TypeError as e:  # không tìm thấy nơi
             raise HTTPException(404, str(e)) from e
+
+
+@app.get("/search")
+async def search(q: str, k: int = 30):
+    """Nơi gần nghĩa với câu hỏi nhất, kèm điểm cộng AI sát câu hỏi nhất làm lý do (ai/search.py)."""
+    q = q.strip()[:300]
+    if not q:
+        raise HTTPException(400, "Thiếu câu hỏi")
+    try:
+        s = await asyncio.to_thread(searcher)
+    except FileNotFoundError as e:
+        raise HTTPException(503, "Chưa dựng chỉ mục tìm kiếm: chạy python search.py build") from e
+    return {"results": await asyncio.to_thread(s.search, q, None, max(1, min(k, 50)))}

@@ -33,6 +33,7 @@ ai/.venv/
 ai/data/
 ai/models/
 ai/*.log
+ai/.ai_key
 ai/eval/
 ai/logs/
 ai/logs_*.txt

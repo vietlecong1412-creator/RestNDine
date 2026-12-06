@@ -14,6 +14,7 @@ import '../../utils/launcher.dart';
 import '../../widgets/common.dart';
 import '../auth/auth_flow.dart';
 import '../chat/chat_screen.dart';
+import '../compare/compare_screen.dart';
 import '../home/widgets/place_card.dart' show PlaceOpenStatusLine;
 import '../map/directions.dart';
 import 'widgets/ai_summary_card.dart';
@@ -288,6 +289,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 onCall: p.hasPhone ? () => Launcher.call(context, p.phoneNumber!) : null,
                 onWriteReview: () => _writeReview(p),
                 onShare: () => _copyLink(p),
+                onCompare: () => openCompare(context, p),
               ),
             ),
             if (detail == null && _error != null)
@@ -762,6 +764,7 @@ class _Overview extends StatelessWidget {
   final VoidCallback? onCall;
   final VoidCallback onWriteReview;
   final VoidCallback onShare;
+  final VoidCallback onCompare;
 
   const _Overview({
     required this.place,
@@ -775,6 +778,7 @@ class _Overview extends StatelessWidget {
     required this.onCall,
     required this.onWriteReview,
     required this.onShare,
+    required this.onCompare,
   });
 
   @override
@@ -854,6 +858,7 @@ class _Overview extends StatelessWidget {
               _QuickAction(icon: Icons.call_outlined, label: 'Gọi điện', onTap: onCall),
               _QuickAction(icon: Icons.rate_review_outlined, label: 'Đánh giá', onTap: onWriteReview),
               _QuickAction(icon: Icons.share_outlined, label: 'Chia sẻ', onTap: onShare),
+              _QuickAction(icon: Icons.compare_arrows_rounded, label: 'So sánh', onTap: onCompare),
             ],
           ),
         ],

@@ -3,6 +3,8 @@ using DACS.Data;
 using DACS.Models;
 using DACS.Repositories;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,11 +19,16 @@ namespace DACS.Controllers
         private const string DefaultList = "Yêu thích";
         private readonly ApplicationDbContext _context;
         private readonly IPlaceRepository _repo;
+        private readonly IDataProtectionProvider _dp;
+        private readonly UserManager<IdentityUser> _users;
 
-        public SavedApiController(ApplicationDbContext context, IPlaceRepository repo)
+        public SavedApiController(ApplicationDbContext context, IPlaceRepository repo,
+            IDataProtectionProvider dp, UserManager<IdentityUser> users)
         {
             _context = context;
             _repo = repo;
+            _dp = dp;
+            _users = users;
         }
 
         private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -51,6 +58,27 @@ namespace DACS.Controllers
 
             var lists = saved.GroupBy(s => s.ListName).Select(g => new { Name = g.Key, Count = g.Count() }).ToList();
             return Ok(new { lists, items });
+        }
+
+        // GET /api/saved/share?list=Yêu thích — link công khai xem danh sách (ai có link cũng xem được)
+        [HttpGet("share")]
+        public IActionResult Share([FromQuery] string? list)
+        {
+            var userId = UserId;
+            if (userId == null) return Unauthorized();
+            var path = "/danh-sach/" + Helpers.SharedList.Token(_dp, userId, ListName(list));
+            return Ok(new { success = true, path, url = $"{Request.Scheme}://{Request.Host}{path}" });
+        }
+
+        // GET /api/lists/{token} — xem danh sách được chia sẻ, không cần đăng nhập
+        [AllowAnonymous]
+        [HttpGet("~/api/lists/{token}")]
+        public async Task<IActionResult> Shared(string token)
+        {
+            var view = await Helpers.SharedList.LoadAsync(token, _dp, _context, _repo, _users);
+            return view == null
+                ? NotFound(new { success = false, message = "Link danh sách không hợp lệ hoặc đã hết hạn." })
+                : Ok(new { success = true, name = view.Name, owner = view.Owner, places = view.Places });
         }
 
         // POST /api/saved/5?list=Muốn đến

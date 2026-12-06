@@ -38,12 +38,16 @@ class RouteResult {
   final double duration;
   final List<RouteStep> steps;
 
+  /// (mét, giây) từng chặng giữa hai điểm dừng liên tiếp; tuyến hai điểm chỉ có một chặng.
+  final List<(double, double)> legs;
+
   const RouteResult({
     required this.mode,
     required this.points,
     required this.distance,
     required this.duration,
     required this.steps,
+    this.legs = const [],
   });
 
   /// Đọc phản hồi `route/v1` của OSRM (geometries=geojson, steps=true).
@@ -76,6 +80,10 @@ class RouteResult {
       distance: (route['distance'] as num).toDouble(),
       duration: (route['duration'] as num).toDouble(),
       steps: steps,
+      legs: [
+        for (final leg in route['legs'] as List)
+          (((leg as Map)['distance'] as num? ?? 0).toDouble(), (leg['duration'] as num? ?? 0).toDouble()),
+      ],
     );
   }
 }
@@ -171,10 +179,14 @@ class RouteService {
 
   final Dio _dio;
 
-  Future<RouteResult> fetch(LatLng from, LatLng to, TravelMode mode, {String? destinationName}) async {
+  Future<RouteResult> fetch(LatLng from, LatLng to, TravelMode mode, {String? destinationName}) =>
+      fetchVia([from, to], mode, destinationName: destinationName);
+
+  /// Tuyến đi qua lần lượt các điểm (food tour); [RouteResult.legs] có một chặng cho mỗi cặp điểm liền nhau.
+  Future<RouteResult> fetchVia(List<LatLng> points, TravelMode mode, {String? destinationName}) async {
     // OSRM nhận toạ độ theo thứ tự kinh độ,vĩ độ
     final path = '/${mode.server}/route/v1/${mode.profile}/'
-        '${from.longitude},${from.latitude};${to.longitude},${to.latitude}';
+        '${points.map((p) => '${p.longitude},${p.latitude}').join(';')}';
     try {
       final res = await _dio.get(path, queryParameters: {
         'overview': 'full',

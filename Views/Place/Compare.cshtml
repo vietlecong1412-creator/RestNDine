@@ -1,0 +1,115 @@
+@model DACS.Helpers.PlaceCompare.Result?
+@{
+    DACS.Models.Place first = ViewBag.First;
+    ViewData["Title"] = Model == null ? $"So sánh {first.Name}" : $"{Model.A.Name} vs {Model.B.Name}";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<style>
+    .cmp { max-width: 960px; margin: 24px auto; padding: 0 16px; color: var(--text-primary); }
+    .cmp h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 16px; }
+    .cmp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .cmp-pick { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cmp-pick input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .cmp-btn { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; }
+    .cmp-verdict { font-size: 1.05rem; font-weight: 700; }
+    .cmp-verdict-ico { font-size: 1.4rem; margin-right: 6px; }
+    .cmp-points { margin: 10px 0 0; padding-left: 20px; color: var(--text-secondary); }
+    .cmp-table { width: 100%; border-collapse: collapse; }
+    .cmp-table th, .cmp-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .cmp-table th[scope=row] { width: 22%; color: var(--text-secondary); font-weight: 600; }
+    .cmp-table thead th { font-size: 1.05rem; }
+    .cmp-table thead a { color: var(--primary-dark); text-decoration: none; }
+    .cmp-bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 4px; }
+    .cmp-bar > span { display: block; height: 100%; background: var(--accent-green); }
+    .cmp-win { font-weight: 800; }
+    .cmp ul.cmp-list { margin: 0; padding-left: 18px; }
+    .cmp-open { color: var(--accent-green); } .cmp-closed { color: #dc2626; }
+</style>
+
+<div class="cmp">
+    <h1>⚖️ So sánh địa điểm</h1>
+
+    <form class="cmp-card cmp-pick" method="get" asp-action="Compare" id="cmp-form">
+        <input type="hidden" name="a" value="@first.Id" />
+        <input type="hidden" name="b" id="cmp-b" value="@(Model?.B.Id)" />
+        <label class="visually-hidden" for="cmp-search">Nơi thứ hai</label>
+        <input id="cmp-search" list="cmp-options" autocomplete="off" required
+               placeholder="So @first.Name với… (gõ tên quán)" value="@(Model?.B.Name)" />
+        <datalist id="cmp-options">
+            @foreach (var o in ViewBag.Options)
+            {
+                <option data-id="@o.Id" value="@o.Name">@o.Address</option>
+            }
+        </datalist>
+        <button class="cmp-btn" type="submit">So sánh</button>
+    </form>
+
+    @if (Model != null)
+    {
+        var a = Model.A; var b = Model.B;
+        <div class="cmp-card">
+            <div class="cmp-verdict"><span class="cmp-verdict-ico" aria-hidden="true">🤖</span>@Model.Verdict</div>
+            @if (Model.Points.Count > 0)
+            {
+                <ul class="cmp-points">@foreach (var p in Model.Points) { <li>@p</li> }</ul>
+            }
+        </div>
+
+        <div class="cmp-card">
+            <table class="cmp-table">
+                <thead>
+                    <tr><th></th>
+                        <th scope="col"><a asp-action="Details" asp-route-id="@a.Id">@a.Name</a></th>
+                        <th scope="col"><a asp-action="Details" asp-route-id="@b.Id">@b.Name</a></th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Điểm sao</th>
+                        @foreach (var s in new[] { a, b })
+                        {
+                            <td class="@(s.Rating > (s == a ? b.Rating : a.Rating) ? "cmp-win" : "")">
+                                @(s.Rating is double r ? $"{r.ToString("0.0", vi)}★ ({s.ReviewCount.ToString("N0", vi)} đánh giá)" : "Chưa có")
+                            </td>
+                        }</tr>
+                    <tr><th scope="row">Giá</th><td>@(a.Price ?? "Chưa rõ")</td><td>@(b.Price ?? "Chưa rõ")</td></tr>
+                    <tr><th scope="row">Giờ mở cửa</th>
+                        @foreach (var s in new[] { a, b })
+                        {
+                            <td class="@(s.IsOpen == true ? "cmp-open" : s.IsOpen == false ? "cmp-closed" : "")">@(s.OpenText ?? "Chưa rõ")</td>
+                        }</tr>
+                    @foreach (var row in Model.Aspects)
+                    {
+                        <tr><th scope="row">@row.Label <small>(tỉ lệ khen)</small></th>
+                            @foreach (var v in new[] { row.A, row.B })
+                            {
+                                <td class="@(v > (v == row.A ? row.B : row.A) ? "cmp-win" : "")">@v%
+                                    <div class="cmp-bar" aria-hidden="true"><span style="width:@v%"></span></div></td>
+                            }</tr>
+                    }
+                    <tr><th scope="row">Khách khen</th>
+                        @foreach (var s in new[] { a, b })
+                        {
+                            <td>@if (s.Pros.Count == 0) { <span>Chưa có tóm tắt AI</span> } else { <ul class="cmp-list">@foreach (var p in s.Pros) { <li>@p</li> }</ul> }</td>
+                        }</tr>
+                    <tr><th scope="row">Khách chê</th>
+                        @foreach (var s in new[] { a, b })
+                        {
+                            <td>@if (s.Cons.Count == 0) { <span>—</span> } else { <ul class="cmp-list">@foreach (var p in s.Cons) { <li>@p</li> }</ul> }</td>
+                        }</tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Ô gợi ý chỉ trả tên: đổi tên chọn được thành id nơi thứ hai
+    document.getElementById('cmp-form').addEventListener('submit', function (e) {
+        var name = document.getElementById('cmp-search').value.trim();
+        var opt = Array.prototype.find.call(document.querySelectorAll('#cmp-options option'), function (o) { return o.value === name; });
+        if (!opt) { e.preventDefault(); alert('Hãy chọn một địa điểm trong danh sách gợi ý.'); return; }
+        document.getElementById('cmp-b').value = opt.dataset.id;
+    });
+</script>
+}

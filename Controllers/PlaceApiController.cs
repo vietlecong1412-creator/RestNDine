@@ -26,15 +26,21 @@ namespace DACS.Controllers
         private readonly PlaceReviewService _reviews;
         private readonly UserManager<IdentityUser> _userManager;
         private readonly PlaceQueryService _query;
+        private readonly IHttpClientFactory _http;
+        private readonly string _aiUrl;
 
         public PlaceApiController(
             ApplicationDbContext context,
             IPlaceRepository repo,
             PlaceReviewService reviews,
             UserManager<IdentityUser> userManager,
-            PlaceQueryService query)
+            PlaceQueryService query,
+            IHttpClientFactory http,
+            IConfiguration config)
         {
             _query = query;
+            _http = http;
+            _aiUrl = (config.GetValue("Ai:ServiceUrl", "http://127.0.0.1:8008") ?? "").TrimEnd('/');
             _context = context;
             _repo = repo;
             _reviews = reviews;
@@ -240,6 +246,92 @@ namespace DACS.Controllers
                 return NotFound(new { success = false, message = "Không tìm thấy địa điểm." });
 
             return Ok(await _query.GetReviewsAsync(id, filter, user.FindFirstValue(ClaimTypes.NameIdentifier)));
+        }
+
+        // GET: /api/places/ask?q=lẩu yên tĩnh dưới 200k&lat=..&lng=..
+        // Hỏi bằng câu tự nhiên: dịch vụ AI (ai/search.py) xếp hạng theo nghĩa, ở đây lọc giá, khoảng cách,
+        // quán đã đóng cửa hẳn rồi lấy 3 nơi. Trả id + lý do (điểm cộng AI sát câu hỏi nhất); client đã có danh sách quán.
+        [HttpGet("ask")]
+        public async Task<IActionResult> Ask(string? q, double? lat, double? lng)
+        {
+            q = q?.Trim();
+            if (string.IsNullOrEmpty(q) || q.Length > 300)
+                return BadRequest(new { success = false, message = "Bạn hãy gõ câu hỏi (tối đa 300 ký tự)." });
+            if (string.IsNullOrEmpty(_aiUrl))
+                return StatusCode(503, new { success = false, message = "Tính năng hỏi đáp đang tắt." });
+
+            List<AskHit>? hits;
+            try
+            {
+                var client = _http.CreateClient("ai");
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
+                cts.CancelAfter(TimeSpan.FromSeconds(20));   // lần hỏi đầu phải nạp bộ mã hoá
+                var res = await client.GetFromJsonAsync<AskResponse>(
+                    $"{_aiUrl}/search?k=50&q={Uri.EscapeDataString(q)}", cts.Token);
+                hits = res?.Results;
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                return StatusCode(503, new { success = false, message = "Trợ lý AI chưa chạy. Hãy bật ai/start_ai.ps1 rồi thử lại." });
+            }
+            // Chỉ gợi ý nơi thật sự chứa từ có nghĩa của câu hỏi; không có thì nói thật là chưa rõ, không đoán bừa
+            hits = hits?.Where(h => h.Matched != false).ToList();
+            if (hits == null || hits.Count == 0)
+                return Ok(new
+                {
+                    success = true,
+                    results = Array.Empty<object>(),
+                    unclear = true,
+                    message = "Mình chưa rõ bạn muốn tìm gì 🤔 Bạn nói rõ món ăn, loại quán hoặc không gian nhé, " +
+                              "ví dụ “phở gần đây” hay “cà phê yên tĩnh để làm việc”.",
+                });
+
+            var ids = hits.Select(h => h.Id).ToList();
+            var info = await _context.Places.AsNoTracking()
+                .Where(p => ids.Contains(p.Id) && p.IsApproved && p.BusinessStatus != BusinessStatus.PermanentlyClosed)
+                .Select(p => new { p.Id, p.Latitude, p.Longitude, p.PriceMin })
+                .ToDictionaryAsync(p => p.Id);
+            var maxPrice = AskQuery.MaxPriceVnd(q);
+            var results = hits
+                .Where(h => info.ContainsKey(h.Id))
+                .Where(h => maxPrice == null || info[h.Id].PriceMin == null || info[h.Id].PriceMin <= maxPrice)
+                // Biết vị trí thì chỉ gợi ý trong bán kính 15 km (bỏ nơi thiếu toạ độ)
+                .Where(h => lat == null || lng == null || (info[h.Id].Latitude != 0 &&
+                    PlaceMath.DistanceKm(lat.Value, lng.Value, info[h.Id].Latitude, info[h.Id].Longitude) <= 15))
+                .Take(3)
+                .Select(h => new { id = h.Id, reason = h.Reason })
+                .ToList();
+            if (results.Count == 0)
+            {
+                var where = (maxPrice != null ? $" dưới {maxPrice.Value.ToString("N0", Vi)} ₫" : "") +
+                            (lat != null && lng != null ? " trong 15 km quanh bạn" : "");
+                return Ok(new
+                {
+                    success = true,
+                    results,
+                    maxPrice,
+                    message = $"Mình hiểu bạn tìm “{q}”, nhưng chưa thấy nơi nào hợp{where}. Bạn thử nới điều kiện nhé.",
+                });
+            }
+            return Ok(new { success = true, results, maxPrice });
+        }
+
+        private static readonly System.Globalization.CultureInfo Vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+        /// <summary>Matched = nơi chứa từ có nghĩa của câu hỏi (ai/search.py); null với dịch vụ AI bản cũ thì coi như khớp.</summary>
+        private record AskHit(int Id, double Score, string? Reason, bool? Matched);
+        private record AskResponse(List<AskHit> Results);
+
+        // GET: /api/places/compare?a=1&b=2 — so sánh hai nơi (Helpers/PlaceCompare.cs, dùng chung với trang web)
+        [HttpGet("compare")]
+        public async Task<IActionResult> Compare(int a, int b)
+        {
+            var user = await GetCurrentUserAsync();
+            var pa = await _repo.GetByIdAsync(a);
+            var pb = await _repo.GetByIdAsync(b);
+            if (a == b || pa == null || pb == null || !PlaceAccess.CanView(pa, user) || !PlaceAccess.CanView(pb, user))
+                return NotFound(new { success = false, message = "Không tìm thấy một trong hai địa điểm." });
+            return Ok(PlaceCompare.Build(pa, pb));
         }
 
         // GET: /api/places/5/ai-summary

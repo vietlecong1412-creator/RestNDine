@@ -54,6 +54,14 @@ class PlaceProvider extends ChangeNotifier {
   /// Địa điểm sau khi áp dụng tìm kiếm và bộ lọc.
   List<PlaceModel> get places => _places;
 
+  /// Nơi có id [id] trong toàn bộ danh sách đã tải (không theo bộ lọc); null nếu không có.
+  PlaceModel? byId(int id) {
+    for (final p in _allPlaces) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   /// Địa điểm đang chạy quảng cáo (banner đã duyệt).
   List<PlaceModel> get featuredPlaces => _featured;
   int get totalCount => _allPlaces.length;

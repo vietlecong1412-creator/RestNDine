@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Text;
 using DACS.Data;
 using DACS.Repositories;
@@ -42,6 +43,9 @@ else
             // Có retry thì transaction tự mở phải chạy trong CreateExecutionStrategy().ExecuteAsync
             npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
 }
+
+// Khoá mã hoá cookie / link chia sẻ nằm trong CSDL: container Render khởi động lại không làm mọi người bị đăng xuất
+builder.Services.AddDataProtection().SetApplicationName("RestNDine").PersistKeysToDbContext<ApplicationDbContext>();
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
@@ -150,7 +154,13 @@ builder.Services.AddResponseCompression(options =>
 
 builder.Services.AddScoped<IPlaceRepository, PlaceRepository>();
 // AI chạy trên máy (ai/service.py): bình luận mới -> hàng đợi nền -> dịch vụ phân tích lại địa điểm
-builder.Services.AddHttpClient("ai", c => c.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddHttpClient("ai", c =>
+{
+    c.Timeout = TimeSpan.FromMinutes(5);
+    // Bản trên Render gọi AI trên máy qua Cloudflare Tunnel: dịch vụ AI đòi khoá này (xem ai/service.py)
+    var aiKey = builder.Configuration["Ai:Key"];
+    if (!string.IsNullOrEmpty(aiKey)) c.DefaultRequestHeaders.Add("X-Ai-Key", aiKey);
+});
 builder.Services.AddSingleton<ReviewAnalysisWorker>();
 builder.Services.AddSingleton<IReviewAnalysisQueue>(sp => sp.GetRequiredService<ReviewAnalysisWorker>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ReviewAnalysisWorker>());
@@ -187,6 +197,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment()) { DACS.Helpers.AskQuery.SelfCheck(); DACS.Helpers.PlaceCompare.SelfCheck(); }
 
 // wwwroot và script AI được tìm theo thư mục hiện tại, nên cố định về content root dù chạy từ đâu
 Directory.SetCurrentDirectory(app.Environment.ContentRootPath);

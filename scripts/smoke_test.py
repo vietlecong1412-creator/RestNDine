@@ -20,9 +20,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(2000)
     tiles = page.locator(".leaflet-tile-loaded").count()
     markers = page.locator(".leaflet-marker-icon").count()
+    # Nhân vật gợi ý (wwwroot/js/mascot.js): gõ tìm thì bản đồ kéo ghim một nơi ra giữa, nhân vật chỉ vào và nói gợi ý
+    page.fill("#search-input", "cà phê")
+    try:
+        page.locator(".mascot-bubble.show", has_text="Sao bạn không thử đến").wait_for(timeout=15_000)
+        mascot = page.locator(".mascot.pointing").count() == 1
+    except Exception:
+        mascot = False
     browser.close()
 
-print(f"lỗi JS: {len(errors)}, ô bản đồ: {tiles}, ghim/cụm: {markers}")
+print(f"lỗi JS: {len(errors)}, ô bản đồ: {tiles}, ghim/cụm: {markers}, nhân vật chỉ vào ghim: {'có' if mascot else 'KHÔNG'}")
 for e in errors:
     print("  ", e)
-sys.exit(0 if not errors and tiles and markers else 1)
+sys.exit(0 if not errors and tiles and markers and mascot else 1)

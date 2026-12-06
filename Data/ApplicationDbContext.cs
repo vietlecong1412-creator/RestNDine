@@ -1,10 +1,11 @@
 using DACS.Models;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace DACS.Data
 {
-    public class ApplicationDbContext : IdentityDbContext
+    public class ApplicationDbContext : IdentityDbContext, IDataProtectionKeyContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
          : base(options)
@@ -35,6 +36,9 @@ namespace DACS.Data
         // ── Dữ liệu Google Maps / lưu địa điểm ──
         public DbSet<PlaceAttribute> PlaceAttributes { get; set; }
         public DbSet<SavedPlace> SavedPlaces { get; set; }
+
+        /// <summary>Khoá Data Protection (cookie đăng nhập, link chia sẻ danh sách): lưu trong CSDL để không mất khi Render khởi động lại container.</summary>
+        public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

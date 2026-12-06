@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../config/app_config.dart';
 import '../../config/app_theme.dart';
 import '../../models/place_model.dart';
 import '../../providers/auth_provider.dart';
@@ -7,7 +8,9 @@ import '../../providers/place_provider.dart';
 import '../../services/api_exception.dart';
 import '../../services/place_service.dart';
 import '../../widgets/place_image.dart';
+import '../../utils/launcher.dart';
 import '../home/widgets/place_card.dart';
+import '../tour/tour_screen.dart';
 
 /// Danh sách "Đã lưu" (danh sách mặc định "Yêu thích"): lưu gần nhất trước, bấm ★ để bỏ lưu.
 class SavedScreen extends StatefulWidget {
@@ -58,6 +61,15 @@ class _SavedScreenState extends State<SavedScreen> {
     }
   }
 
+  Future<void> _share() async {
+    try {
+      final path = await _service.shareSavedPath();
+      if (mounted) await Launcher.copy(context, '${AppConfig.baseUrl}$path', 'liên kết danh sách');
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<PlaceProvider>();
@@ -65,7 +77,20 @@ class _SavedScreenState extends State<SavedScreen> {
     final loading = !prov.hasSavedList || (!prov.hasLoaded && prov.isLoading);
 
     return Scaffold(
-      appBar: AppBar(title: Text(places.isEmpty ? 'Đã lưu' : 'Đã lưu (${places.length})')),
+      appBar: AppBar(
+        title: Text(places.isEmpty ? 'Đã lưu' : 'Đã lưu (${places.length})'),
+        actions: [
+          if (places.where((p) => p.hasValidLocation).length >= 2)
+            IconButton(
+              tooltip: 'Lộ trình food tour',
+              icon: const Icon(Icons.route_rounded),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => TourScreen(places: places))),
+            ),
+          if (places.isNotEmpty)
+            IconButton(tooltip: 'Chia sẻ danh sách', icon: const Icon(Icons.ios_share_rounded), onPressed: _share),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: loading

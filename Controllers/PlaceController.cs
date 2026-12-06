@@ -33,6 +33,14 @@ namespace DACS.Controllers
             _bannerPayments = bannerPayments;
         }
 
+        // GET /danh-sach/{token} — danh sách đã lưu được chia sẻ, kèm lộ trình food tour
+        [HttpGet("/danh-sach/{token}")]
+        public async Task<IActionResult> List(string token, [FromServices] Microsoft.AspNetCore.DataProtection.IDataProtectionProvider dp)
+        {
+            var view = await DACS.Helpers.SharedList.LoadAsync(token, dp, _context, _repo, _userManager);
+            return view == null ? NotFound() : View(view);
+        }
+
         // ─────────────────────────────────────
         // GET: /Place/Details/5
         // ─────────────────────────────────────
@@ -58,6 +66,23 @@ namespace DACS.Controllers
             }
 
             return View(place);
+        }
+
+        // GET: /Place/Compare?a=1&b=2 — thiếu b thì chỉ hiện ô chọn nơi thứ hai
+        public async Task<IActionResult> Compare(int a, int? b)
+        {
+            var pa = await _repo.GetByIdAsync(a);
+            if (pa == null || !PlaceAccess.CanView(pa, User)) return NotFound();
+            ViewBag.First = pa;
+            ViewBag.Options = await _context.Places.AsNoTracking()
+                .Where(p => p.IsApproved && p.Id != a)
+                .OrderBy(p => p.Name)
+                .Select(p => new { p.Id, p.Name, p.Address })
+                .ToListAsync();
+            if (b == null || b == a) return View(null);
+            var pb = await _repo.GetByIdAsync(b.Value);
+            if (pb == null || !PlaceAccess.CanView(pb, User)) return NotFound();
+            return View(PlaceCompare.Build(pa, pb));
         }
 
         // ─────────────────────────────────────

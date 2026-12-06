@@ -1,0 +1,193 @@
+@model DACS.Helpers.SharedList.View
+@{
+    ViewData["Title"] = $"{Model.Name} – danh sách của {Model.Owner}";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var stops = Model.Places
+        .Where(p => p.Latitude != 0 && p.Longitude != 0)
+        .Select(p => new { p.Id, p.Name, lat = p.Latitude, lng = p.Longitude })
+        .ToList();
+}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer" />
+<style>
+    .sl { max-width: 960px; margin: 24px auto; padding: 0 16px; color: var(--text-primary); }
+    .sl h1 { font-size: 1.5rem; font-weight: 800; margin: 0; }
+    .sl-sub { color: var(--text-secondary); margin: 4px 0 14px; }
+    .sl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sl-btn { padding: 9px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font-weight: 600; }
+    .sl-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .sl-btn:disabled { opacity: .6; }
+    #sl-map { height: 360px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .sl-tour { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .sl-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+    .sl-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 4px; border-bottom: 1px solid var(--border); }
+    .sl-num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .85rem; }
+    .sl-item img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; flex: none; }
+    .sl-item a { color: var(--text-primary); font-weight: 700; text-decoration: none; }
+    .sl-meta { color: var(--text-secondary); font-size: .9rem; }
+    .sl-leg { color: var(--text-secondary); font-size: .82rem; margin-top: 2px; }
+    .sl-open { color: var(--accent-green); } .sl-closed { color: #dc2626; }
+    .sl-pin { width: 28px; height: 28px; border-radius: 50%; background: var(--primary, #f97316); color: #fff; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+</style>
+
+<div class="sl">
+    <h1>📋 @Model.Name</h1>
+    <p class="sl-sub">Danh sách của <b>@Model.Owner</b> · @Model.Places.Count địa điểm</p>
+
+    <div class="sl-actions">
+        <button type="button" class="sl-btn" id="sl-copy">🔗 Sao chép link</button>
+        @if (stops.Count >= 2)
+        {
+            <button type="button" class="sl-btn primary" id="sl-tour-btn">🛵 Lộ trình food tour</button>
+        }
+    </div>
+
+    @if (Model.Places.Count == 0)
+    {
+        <p>Danh sách này chưa có địa điểm nào.</p>
+    }
+    else
+    {
+        @if (stops.Count > 0) { <div id="sl-map" role="region" aria-label="Bản đồ các địa điểm"></div> }
+        <div class="sl-tour" id="sl-tour" role="status" aria-live="polite" hidden></div>
+        <ol class="sl-list" id="sl-list">
+            @foreach (var p in Model.Places)
+            {
+                <li class="sl-item" data-id="@p.Id">
+                    <span class="sl-num" aria-hidden="true"></span>
+                    <img src="@(p.ThumbUrl ?? p.ImageUrl ?? p.FallbackImage)" alt="" loading="lazy" onerror="this.onerror=null;this.src='@p.FallbackImage'" />
+                    <div>
+                        <a asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                        <div class="sl-meta">
+                            @(p.Rating is double r ? $"{r:0.0}★ ({p.ReviewCount:N0})" : "Chưa có đánh giá")
+                            @if (!string.IsNullOrEmpty(p.PriceText)) { <span> · @p.PriceText</span> }
+                            @if (p.OpenStatus != null) { <span class="@(p.OpenNow == true ? "sl-open" : "sl-closed")"> · @p.OpenStatus</span> }
+                        </div>
+                        <div class="sl-meta">@p.Address</div>
+                        <div class="sl-leg"></div>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@section Scripts {
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+    var stops = @Json.Serialize(stops);
+    var MAX_STOPS = 10;   // máy chủ OSRM công khai: giữ yêu cầu nhỏ
+
+    document.getElementById('sl-copy').addEventListener('click', function () {
+        navigator.clipboard.writeText(location.href).then(
+            function () { showToast('Đã sao chép link danh sách', 'success'); },
+            function () { prompt('Sao chép link này:', location.href); });
+    });
+
+    function numberList(order) {
+        var list = document.getElementById('sl-list');
+        if (!list) return;
+        var rank = {};
+        order.forEach(function (s, i) { rank[s.id] = i + 1; });
+        var items = Array.prototype.slice.call(list.children);
+        items.sort(function (a, b) { return (rank[a.dataset.id] || 999) - (rank[b.dataset.id] || 999); });
+        items.forEach(function (li) {
+            li.querySelector('.sl-num').textContent = rank[li.dataset.id] || '·';
+            list.appendChild(li);
+        });
+    }
+    numberList(stops);
+    if (!stops.length) return;
+
+    var map = L.map('sl-map');
+    var dark = document.documentElement.classList.contains('dark-theme');
+    (dark
+        ? L.layerGroup([
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 20 }),
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 20 })])
+        : L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxNativeZoom: 19, maxZoom: 20 })
+    ).addTo(map);
+    var pins = L.layerGroup().addTo(map);
+    var line = null;
+
+    function drawPins(order) {
+        pins.clearLayers();
+        order.forEach(function (s, i) {
+            var icon = L.divIcon({ className: '', html: '<div class="sl-pin">' + (i + 1) + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
+            L.marker([s.lat, s.lng], { icon: icon, title: s.name }).addTo(pins)
+                .bindPopup(Object.assign(document.createElement('a'), { href: '/Place/Details/' + s.id, textContent: s.name }));
+        });
+        map.fitBounds(L.latLngBounds(order.map(function (s) { return [s.lat, s.lng]; })), { padding: [30, 30], maxZoom: 16 });
+    }
+    drawPins(stops);
+
+    function km(a, b) {
+        var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+        var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    // Láng giềng gần nhất: luôn đi tới quán gần nhất chưa ghé (đủ tốt với ≤10 điểm)
+    function nearestOrder(start, pool) {
+        var left = pool.slice(), out = [], cur = start;
+        while (left.length) {
+            var best = 0;
+            for (var i = 1; i < left.length; i++) if (km(cur, left[i]) < km(cur, left[best])) best = i;
+            cur = left.splice(best, 1)[0];
+            out.push(cur);
+        }
+        return out;
+    }
+    function fmtKm(m) { return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km'; }
+    function fmtMin(s) { var m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ ' + (m % 60) + ' phút'; }
+
+    var btn = document.getElementById('sl-tour-btn');
+    if (!btn) return;
+    var box = document.getElementById('sl-tour');
+    btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang tính lộ trình…';
+        var me = null;
+        new Promise(function (resolve) {
+            if (!navigator.geolocation) return resolve();
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                resolve();
+            }, function () { resolve(); }, { timeout: 8000, maximumAge: 60000 });
+        }).then(function () {
+            var pool = stops.slice(0, MAX_STOPS);
+            // Có vị trí thì bắt đầu từ quán gần mình nhất, không thì từ quán đầu danh sách
+            var order = me ? nearestOrder(me, pool) : [pool[0]].concat(nearestOrder(pool[0], pool.slice(1)));
+            var pts = (me ? [me] : []).concat(order);
+            var url = 'https://router.project-osrm.org/route/v1/driving/' +
+                pts.map(function (p) { return p.lng + ',' + p.lat; }).join(';') + '?overview=full&geometries=geojson';
+            return fetch(url).then(function (res) { return res.json(); }).then(function (d) {
+                if (d.code !== 'Ok' || !d.routes || !d.routes.length) throw new Error('no route');
+                var route = d.routes[0];
+                if (line) map.removeLayer(line);
+                line = L.geoJSON(route.geometry, { style: { color: '#f97316', weight: 5, opacity: .85 } }).addTo(map);
+                drawPins(order);
+                if (me) L.circleMarker([me.lat, me.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(pins).bindTooltip('Bạn ở đây');
+                numberList(order);
+                // Mỗi chặng ghi dưới quán đến
+                var legs = route.legs, offset = me ? 0 : 1;
+                document.querySelectorAll('#sl-list .sl-leg').forEach(function (el) { el.textContent = ''; });
+                order.forEach(function (s, i) {
+                    var leg = legs[i - offset];
+                    var el = document.querySelector('#sl-list [data-id="' + s.id + '"] .sl-leg');
+                    if (leg && el) el.textContent = (i === 0 ? '🛵 Từ vị trí của bạn: ' : '🛵 Từ điểm ' + i + ': ') + fmtKm(leg.distance) + ' · ' + fmtMin(leg.duration);
+                });
+                box.hidden = false;
+                box.textContent = '🗺️ Food tour ' + order.length + ' điểm' + (me ? ' (bắt đầu từ vị trí của bạn)' : '') +
+                    ': tổng ' + fmtKm(route.distance) + ', khoảng ' + fmtMin(route.duration) + ' đi xe' +
+                    (stops.length > MAX_STOPS ? ' · chỉ lấy ' + MAX_STOPS + ' quán đầu danh sách.' : '.');
+            });
+        }).catch(function () {
+            showToast('Không tính được lộ trình. Kiểm tra mạng và thử lại.', 'warning');
+        }).then(function () {
+            btn.disabled = false;
+            btn.textContent = '🛵 Lộ trình food tour';
+        });
+    });
+})();
+</script>
+}

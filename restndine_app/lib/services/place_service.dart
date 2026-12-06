@@ -1,5 +1,6 @@
 import '../models/category_model.dart';
 import '../models/place_detail.dart';
+import '../models/place_comparison.dart';
 import '../models/place_model.dart';
 import '../utils/formatters.dart';
 import 'api_exception.dart';
@@ -97,6 +98,51 @@ class PlaceService {
     }
   }
 
+  /// Các ý "điểm cộng" trong tóm tắt AI của địa điểm (nhân vật gợi ý trên bản đồ nói ra);
+  /// rỗng nếu nơi đó chưa được phân tích hoặc lỗi mạng.
+  Future<List<String>> getAiPros(int id) async {
+    try {
+      final response = await _api.dio.get('/api/places/$id/ai-summary');
+      return [
+        for (final p in AiAnalysis.fromJson(response.data['analysis'])?.pros ?? const <AiPoint>[])
+          if (p.text.trim().isNotEmpty) p.text.trim(),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa): id và lý do của tối đa 3 nơi.
+  /// Ném [ApiException] kèm lời báo của server (vd. trợ lý AI chưa bật).
+  /// [message]: câu server nói khi không có nơi nào hợp (chưa rõ câu hỏi, hoặc lọc giá / khoảng cách hết).
+  Future<({List<(int, String?)> hits, String? message})> ask(String question, {double? lat, double? lng}) async {
+    try {
+      final response = await _api.dio.get('/api/places/ask', queryParameters: {
+        'q': question,
+        if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
+      });
+      return (
+        hits: [
+          for (final e in (response.data['results'] as List? ?? const []))
+            if (e is Map && e['id'] is int) (e['id'] as int, e['reason'] as String?),
+        ],
+        message: response.data['message'] as String?,
+      );
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Mình chưa trả lời được, bạn thử lại sau nhé.');
+    }
+  }
+
+  /// So sánh hai nơi (GET /api/places/compare, cùng cách so với trang web).
+  Future<PlaceComparison> compare(int a, int b) async {
+    try {
+      final response = await _api.dio.get('/api/places/compare', queryParameters: {'a': a, 'b': b});
+      return PlaceComparison.fromJson(response.data as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không so sánh được hai địa điểm.');
+    }
+  }
+
   /// Bài đánh giá theo trang (cuộn vô hạn), có sắp xếp và lọc.
   Future<ReviewPage> getReviews(
     int placeId, {
@@ -135,6 +181,16 @@ class PlaceService {
       return result;
     } catch (e) {
       throw ApiException.from(e, fallback: 'Không tải được danh sách đã lưu.');
+    }
+  }
+
+  /// Đường dẫn công khai (vd. /danh-sach/CfDJ8…) xem danh sách "Yêu thích"; ai có link cũng xem được.
+  Future<String> shareSavedPath() async {
+    try {
+      final response = await _api.dio.get('/api/saved/share');
+      return response.data['path'] as String;
+    } catch (e) {
+      throw ApiException.from(e, fallback: 'Không tạo được link chia sẻ.');
     }
   }
 

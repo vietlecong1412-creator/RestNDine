@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,13 +12,17 @@ import '../../models/place_model.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/place_provider.dart';
 import '../../providers/route_provider.dart';
+import '../../services/api_exception.dart';
+import '../../services/place_service.dart';
 import '../../services/route_service.dart' show TravelMode;
+import '../../utils/formatters.dart' show distanceMeters;
 import '../../widgets/location_widgets.dart';
 import '../../widgets/place_image.dart';
 import '../home/widgets/place_card.dart';
 import '../home/widgets/search_filter_bar.dart';
 import '../shell/main_shell.dart';
 import 'directions.dart';
+import 'mascot.dart';
 import 'my_location.dart';
 import 'place_clusters.dart';
 import 'place_marker_layer.dart';
@@ -54,6 +59,22 @@ class _MapScreenState extends State<MapScreen> {
   /// Người dùng đã kéo/zoom bản đồ: hiện nút "Tìm kiếm khu vực này".
   bool _showAreaButton = false;
 
+  // ── Nhân vật gợi ý (mascot.dart) ──
+  /// Mức zoom khi nhân vật chỉ một ghim: từ 17 ghim không còn bị gom nhóm (PlaceClusterer.maxClusterZoom = 16).
+  static const _mascotZoom = 17.0;
+  final _mascot = GlobalKey<MapMascotState>();
+  final _topBar = GlobalKey();
+  Timer? _mascotTimer;
+
+  /// Kết quả tìm kiếm lần dựng trước: đổi (gõ thêm, đổi bộ lọc) thì nhân vật thôi chỉ.
+  List<PlaceModel>? _mascotResults;
+
+  /// Ghim nhân vật đang chỉ (tô vàng).
+  PlaceModel? _mascotPlace;
+
+  /// Camera đang do nhân vật dời: không tính là người dùng di chuyển bản đồ.
+  bool _mascotMoving = false;
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +86,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _location.removeListener(_onLocationChanged);
     _route.removeListener(_onRouteChanged);
+    _mascotTimer?.cancel();
     _map.dispose();
     super.dispose();
   }
@@ -124,6 +146,73 @@ class _MapScreenState extends State<MapScreen> {
     _fittedQuery = q;
     if (q.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitTo(prov.places));
+    // Canh xong các kết quả thì nhân vật chọn một nơi gần bạn để chỉ (như wwwroot/js/mascot.js trên web)
+    _mascotTimer?.cancel();
+    _mascotTimer = Timer(const Duration(milliseconds: 900), _suggestNearby);
+  }
+
+  /// Đưa cho nhân vật 5 nơi gần bạn nhất trong 20 kết quả đầu (chưa biết vị trí thì 5 kết quả đầu).
+  void _suggestNearby() {
+    if (!mounted) return;
+    final prov = context.read<PlaceProvider>();
+    final pool = [
+      for (final p in prov.places.take(20))
+        if (p.hasValidLocation) p,
+    ];
+    if (prov.hasUserLocation) {
+      double d(PlaceModel p) => prov.distanceTo(p) ?? double.infinity;
+      pool.sort((a, b) => d(a).compareTo(d(b)));
+    }
+    _mascot.currentState?.suggest(pool.take(5).toList());
+  }
+
+  /// Chạm vào nhân vật rồi hỏi: tối đa 3 nơi (có toạ độ) kèm lý do từ GET /api/places/ask.
+  Future<({List<(PlaceModel, String?)> results, String? error})> _askMascot(String q) async {
+    final prov = context.read<PlaceProvider>();
+    final pos = _location.position;
+    try {
+      final r = await PlaceService().ask(q, lat: pos?.latitude, lng: pos?.longitude);
+      return (
+        results: [
+          for (final (id, reason) in r.hits)
+            if (prov.byId(id) case final p? when p.hasValidLocation) (p, reason),
+        ],
+        error: r.message,
+      );
+    } on ApiException catch (e) {
+      return (results: const <(PlaceModel, String?)>[], error: e.message);
+    }
+  }
+
+  /// "Hôm nay ăn gì?": nhà hàng đang mở trong 3 km quanh bạn (chưa biết vị trí thì quanh tâm bản đồ).
+  List<PlaceModel> _spinPool() {
+    final c = _location.position ?? _map.camera.center;
+    return [
+      for (final p in context.read<PlaceProvider>().places)
+        if (p.type == PlaceType.restaurant &&
+            p.openNow == true &&
+            p.hasValidLocation &&
+            distanceMeters(c.latitude, c.longitude, p.latitude, p.longitude) <= 3000)
+          p,
+    ];
+  }
+
+  /// Đưa ghim [p] ra giữa phần bản đồ không bị khung tìm kiếm che, đủ gần để ghim đứng riêng.
+  MascotReveal? _revealPin(PlaceModel p) {
+    if (!_mapReady || !mounted) return null;
+    final top = _topBar.currentContext?.size?.height ?? 0;
+    final point = LatLng(p.latitude, p.longitude);
+    _cameraTouched = true;
+    _mascotMoving = true;
+    try {
+      // Tâm phần đang thấy thấp hơn tâm bản đồ nửa chiều cao khung tìm kiếm
+      _map.move(point, math.max(_map.camera.zoom, _mascotZoom), offset: Offset(0, top / 2));
+    } finally {
+      _mascotMoving = false;
+    }
+    final tip = _map.camera.latLngToScreenOffset(point);
+    const s = PlaceMarkerLayer.highlightSize;
+    return (pin: Rect.fromLTRB(tip.dx - s / 2, tip.dy - s - 8, tip.dx + s / 2, tip.dy), top: top);
   }
 
   /// Đưa camera tới các kết quả gần người dùng nhất (không gom kết quả ở tỉnh khác vào khung nhìn).
@@ -216,6 +305,14 @@ class _MapScreenState extends State<MapScreen> {
     final selected = prov.selectedPlace;
     // IndexedStack giữ cả animation của tab ẩn (Visibility.maintain) nên phải hỏi tab đang chọn
     final visible = context.select<ShellController, bool>((s) => s.index == ShellController.map);
+    // Kết quả đổi (gõ thêm, đổi bộ lọc): huỷ gợi ý đang chờ, nhân vật thôi chỉ ghim có thể đã bị lọc mất
+    if (!identical(prov.places, _mascotResults)) {
+      _mascotResults = prov.places;
+      _mascotTimer?.cancel();
+      if (_mascot.currentState?.suggesting ?? false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _mascot.currentState?.home());
+      }
+    }
     _maybeFitToSearch(prov, visible: visible);
     final locating = context.select<LocationProvider, bool>((l) => l.locating);
     final routeTarget = context.select<RouteProvider, PlaceModel?>((r) => r.target);
@@ -252,6 +349,10 @@ class _MapScreenState extends State<MapScreen> {
                     }
                   },
                   onPositionChanged: (_, hasGesture) {
+                    // Bản đồ dời đi (kéo, chọn quán, "Vị trí của tôi"...) không do nhân vật: ghim đang chỉ trôi mất,
+                    // nhân vật về góc. Chỉ khi đang gợi ý: lúc mở app bản đồ tự dời tới vị trí của bạn ngay sau
+                    // lời chào, không được tắt lời chào
+                    if (!_mascotMoving && (_mascot.currentState?.suggesting ?? false)) _mascot.currentState!.home();
                     if (hasGesture) {
                       _cameraTouched = true;
                       if (!_showAreaButton) setState(() => _showAreaButton = true);
@@ -272,6 +373,7 @@ class _MapScreenState extends State<MapScreen> {
                     places: routing ? _routePlaces : prov.places,
                     browsing: !routing && !prov.isFiltering,
                     selected: routing ? routeTarget : selected,
+                    highlighted: routing ? null : _mascotPlace,
                     onSelect: (p) {
                       if (!routing) _select(prov, p);
                     },
@@ -293,6 +395,7 @@ class _MapScreenState extends State<MapScreen> {
                   left: 0,
                   right: 0,
                   child: SafeArea(
+                    key: _topBar,
                     bottom: false,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -355,6 +458,23 @@ class _MapScreenState extends State<MapScreen> {
                     tooltip: 'Vị trí của tôi',
                     busy: locating,
                     onTap: _goToMyLocation,
+                  ),
+                ),
+              ),
+
+              // Nhân vật gợi ý: đứng trên nút "Vị trí của tôi"; ẩn khi xem thẻ địa điểm hay chỉ đường.
+              // TickerMode: tab khác đang mở thì nhân vật thôi nhún, không tốn khung hình
+              Positioned.fill(
+                child: TickerMode(
+                  enabled: visible,
+                  child: MapMascot(
+                    key: _mascot,
+                    enabled: visible && !routing && selected == null,
+                    reveal: _revealPin,
+                    onTarget: (p) => setState(() => _mascotPlace = p),
+                    onOpen: (p) => _select(prov, p),
+                    ask: _askMascot,
+                    spinPool: _spinPool,
                   ),
                 ),
               ),

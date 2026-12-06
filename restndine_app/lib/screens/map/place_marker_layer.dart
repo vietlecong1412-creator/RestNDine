@@ -21,9 +21,15 @@ class PlaceMarkerLayer extends StatefulWidget {
   /// Dưới mức này, khi không tìm kiếm, bản đồ không hiện ghim nào để tránh rối mắt.
   static const browseMinZoom = 14;
 
+  /// Cỡ ghim nhân vật gợi ý đang chỉ (mascot.dart đo chỗ đứng theo cỡ này).
+  static const highlightSize = 42.0;
+
   final List<PlaceModel> places;
   final bool browsing;
   final PlaceModel? selected;
+
+  /// Nơi nhân vật gợi ý đang chỉ: ghim vàng, nằm trên các ghim khác.
+  final PlaceModel? highlighted;
   final ValueChanged<PlaceModel> onSelect;
   final ValueChanged<PlaceCluster> onClusterTap;
 
@@ -32,6 +38,7 @@ class PlaceMarkerLayer extends StatefulWidget {
     required this.places,
     required this.browsing,
     required this.selected,
+    this.highlighted,
     required this.onSelect,
     required this.onClusterTap,
   });
@@ -55,7 +62,11 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
       _clusterer = null;
       _dirty = true;
     }
-    if (old.selected?.id != widget.selected?.id || old.browsing != widget.browsing) _dirty = true;
+    if (old.selected?.id != widget.selected?.id ||
+        old.highlighted?.id != widget.highlighted?.id ||
+        old.browsing != widget.browsing) {
+      _dirty = true;
+    }
   }
 
   @override
@@ -86,6 +97,7 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
   List<Marker> _buildMarkers(int zoom, LatLngBounds area, AppColors colors) {
     final clusterer = _clusterer ??= PlaceClusterer(widget.places);
     final selected = widget.selected;
+    final highlighted = widget.highlighted;
     final browsing = widget.browsing;
 
     final pins = <Marker>[];
@@ -98,8 +110,8 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
         final representative = browsing && !c.isSameSpot;
         if (c.isSingle || representative) {
           final p = c.places.first;
-          // Ghim đang chọn được vẽ riêng ở trên cùng
-          if (p.id != selected?.id) pins.add(_pinMarker(p, selected: false));
+          // Ghim đang chọn và ghim nhân vật đang chỉ được vẽ riêng ở trên cùng
+          if (p.id != selected?.id && p.id != highlighted?.id) pins.add(_pinMarker(p, selected: false));
         } else {
           groups.add(_clusterMarker(c, zoom));
         }
@@ -109,14 +121,16 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
     return [
       ...pins,
       ...groups,
+      if (highlighted != null && highlighted.hasValidLocation && highlighted.id != selected?.id)
+        _pinMarker(highlighted, selected: false, highlight: true),
       if (selected != null && selected.hasValidLocation) _pinMarker(selected, selected: true),
     ];
   }
 
-  Marker _pinMarker(PlaceModel p, {required bool selected}) {
-    final size = selected ? 46.0 : 36.0;
+  Marker _pinMarker(PlaceModel p, {required bool selected, bool highlight = false}) {
+    final size = selected ? 46.0 : (highlight ? PlaceMarkerLayer.highlightSize : 36.0);
     return Marker(
-      key: ValueKey(selected ? 'selected-${p.id}' : 'pin-${p.id}'),
+      key: ValueKey(selected ? 'selected-${p.id}' : (highlight ? 'mascot-${p.id}' : 'pin-${p.id}')),
       point: LatLng(p.latitude, p.longitude),
       width: size + 8,
       height: size + 9,
@@ -127,7 +141,7 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
         label: '${p.type.label} ${p.name}',
         child: GestureDetector(
           onTap: () => widget.onSelect(p),
-          child: selected
+          child: selected || highlight
               ? TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0.6, end: 1),
                   duration: const Duration(milliseconds: 220),
@@ -137,7 +151,7 @@ class _PlaceMarkerLayerState extends State<PlaceMarkerLayer> {
                     alignment: Alignment.bottomCenter,
                     child: child,
                   ),
-                  child: MapPin(place: p, selected: true, size: size),
+                  child: MapPin(place: p, selected: selected, size: size, color: highlight ? context.colors.star : null),
                 )
               : MapPin(place: p, selected: false, size: size),
         ),
@@ -185,12 +199,15 @@ class MapPin extends StatelessWidget {
   final bool selected;
   final double size;
 
-  const MapPin({super.key, required this.place, required this.selected, required this.size});
+  /// Màu thay cho màu theo loại (ghim vàng nhân vật gợi ý đang chỉ).
+  final Color? color;
+
+  const MapPin({super.key, required this.place, required this.selected, required this.size, this.color});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = place.type.color(colors);
+    final color = this.color ?? place.type.color(colors);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
