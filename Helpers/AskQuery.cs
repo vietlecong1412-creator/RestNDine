@@ -33,14 +33,14 @@ namespace DACS.Helpers
             ("cafe", new(@"\b(ca phe|cafe|coffee|tra sua)\b", RegexOptions.Compiled)),
             ("restaurant", new(@"\b(nha hang|quan an|restaurant)\b", RegexOptions.Compiled)),
             ("bar", new(@"\b(bar|pub|cocktail)\b", RegexOptions.Compiled)),
-            ("entertainment", new(@"\b(karaoke|rap phim|rap chieu|bowling|bi a|vui choi|giai tri)\b", RegexOptions.Compiled)),
+            ("entertainment", new(@"\b(karaoke|rap phim|rap chieu|bowling|bi a|bida|billiards?|vui choi|giai tri)\b", RegexOptions.Compiled)),
             ("shopping", new(@"\b(mua sam|trung tam thuong mai|cho dem|shopping)\b", RegexOptions.Compiled)),
         };
 
         /// <summary>Các loại hình câu hỏi nhắc tới; rỗng nếu không nói loại nào.</summary>
         public static HashSet<string> PlaceTypes(string question)
         {
-            var q = VnText.Fold(question);
+            var q = VnText.Fold(question).Replace('-', ' ');   // "bi-a" như "bi a"
             return Types.Where(t => t.Words.IsMatch(q)).Select(t => t.Slug).ToHashSet();
         }
 
@@ -68,6 +68,7 @@ namespace DACS.Helpers
             System.Diagnostics.Debug.Assert(PlaceTypes("chỗ cho trẻ em vui chơi").SetEquals(new[] { "entertainment" }));
             System.Diagnostics.Debug.Assert(PlaceTypes("phở bò ngon gần đây").Count == 0);
             System.Diagnostics.Debug.Assert(PlaceTypes("barber shop").Count == 0);
+            System.Diagnostics.Debug.Assert(PlaceTypes("chơi bi-a").SetEquals(new[] { "entertainment" }));
             // a khớp nhất nhưng xa 8 km; b, c khớp ngang nhau và gần hơn; d gần nhất nhưng khớp kém hẳn
             var c = new[] { ("a", 8.0, 1.0), ("b", 1.0, 0.9), ("c", 0.5, 0.86), ("d", 0.1, 0.6) };
             System.Diagnostics.Debug.Assert(string.Join("", Rerank(c, best: 1.0)) == "cba");

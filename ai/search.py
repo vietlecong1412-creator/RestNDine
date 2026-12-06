@@ -29,7 +29,11 @@ MIN_IDF = 1.6  # từ có trong hơn ~20% số nơi ("ngon", "quán", "không gi
 STOP = set("co cho o la va voi cua cac mot nhung duoc khong rat toi minh ban nao gi de thi ma nhe a"
            " duoi tren gan day"  # "dưới 200k", "gần đây": giá và khoảng cách do web lọc riêng (nhiều quán nhồi "Gần Đây" vào tên)
            # câu xã giao / hỏi chung chung, không tả nơi nào ("xin chào", "giúp tôi", "hôm nay thời tiết thế nào")
-           " xin chao giup hom nay the nao gi vay oi biet on hello hi ai bao nhieu can tim kiem thoi tiet bang may".split())
+           " xin chao giup hom nay the nao gi vay oi biet on hello hi ai bao nhieu can tim kiem thoi tiet bang may"
+           " khoe bay gio quan an".split())  # "bạn khỏe không", "tìm quán", "ăn gì bây giờ": cụm "quán nhậu", "ăn vặt" vẫn giữ
+
+# Cách viết khác nhau của cùng một thứ (người hỏi "bi-a", dữ liệu ghi "Bida" / "Billiards")
+SYNONYMS = {"bi_a": {"bida", "billiards"}, "bida": {"bi_a", "billiards"}, "billiards": {"bida", "bi_a"}}
 
 
 @lru_cache(maxsize=None)
@@ -141,6 +145,7 @@ class BM25:
 
     def query_terms(self, query, marks):
         terms = set(_terms(query, marks))
+        terms |= {w for t in terms for w in SYNONYMS.get(t, ())}
         for t in [t for t in terms if "_" in t and t in self.df]:
             # Không dấu: cụm có trong dữ liệu thì bỏ hai âm tiết lẻ ("lang man" không khớp "Làng Nướng").
             # Có dấu: chỉ bỏ âm tiết hầu như chỉ đi trong cụm ("lãng" ngoài "lãng mạn" là tên đường "Yên Lãng"),
@@ -215,9 +220,9 @@ class Searcher:
         return str(self.pro_texts[best])
 
 
-CLEAR = ["phở", "lãng mạn hẹn hò", "phở bò ngon gần đây", "pho bo", "lau yen tinh", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
+CLEAR = ["bi-a", "bida", "ăn vặt", "quán nhậu", "phở", "lãng mạn hẹn hò", "phở bò ngon gần đây", "pho bo", "lau yen tinh", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
          "quán nhậu view sông", "chỗ cho trẻ em vui chơi cuối tuần", "karaoke cho nhóm bạn", "khách sạn gần biển"]
-VAGUE = ["asdfgh", "xin chào", "hôm nay thời tiết thế nào", "abc xyz 123", "giúp tôi với", "bạn là ai",
+VAGUE = ["bạn khỏe không", "tìm quán", "ăn gì bây giờ", "asdfgh", "xin chào", "hôm nay thời tiết thế nào", "abc xyz 123", "giúp tôi với", "bạn là ai",
          "cảm ơn nhé", "1 + 1 bằng mấy"]
 
 
