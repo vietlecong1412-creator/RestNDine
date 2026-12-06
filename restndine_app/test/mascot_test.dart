@@ -52,10 +52,13 @@ void main() {
     final key = GlobalKey<MapMascotState>();
     const pin = Rect.fromLTRB(170, 380, 212, 430);
     PlaceModel? revealed, target, opened;
+    var mapTaps = 0;
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
         body: Stack(children: [
+          // Bản đồ bên dưới: chạm vào hộp thoại không được lọt xuống (lọt xuống thì bỏ chọn / chọn nhầm ghim)
+          Positioned.fill(child: GestureDetector(onTap: () => mapTaps++, behavior: HitTestBehavior.opaque)),
           Positioned.fill(
             child: MapMascot(
               key: key,
@@ -97,6 +100,7 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('Phở Số 1'));
     expect(opened?.id, 1);
     expect(target, isNull);
+    expect(mapTaps, 0, reason: 'chạm tên nơi không lọt xuống bản đồ');
     await tester.pump(const Duration(seconds: 2));
 
     // Nút ẩn: nhân vật biến mất
