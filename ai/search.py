@@ -10,6 +10,8 @@ cùng cách, xếp hạng theo cosine. Lý do gợi ý là điểm cộng AI c�
 import json
 import re
 import sys
+import unicodedata
+from functools import lru_cache
 
 import numpy as np
 import torch
@@ -19,22 +21,32 @@ from common import DATA_DIR, MODEL_DIR, connect, fold
 
 INDEX = DATA_DIR / "search_index.npz"
 RRF_K = 60
+PAIR_SHARE = 0.3  # câu có dấu: cụm chiếm từ chừng này số nơi của một âm tiết thì âm tiết đó chỉ được tính trong cụm
 MIN_IDF = 1.6  # từ có trong hơn ~20% số nơi ("ngon", "quán", "không gian") không đủ để coi là hiểu câu hỏi
 
 
 # Từ đệm hay gặp; bỏ dấu còn trùng với từ có nghĩa ("có"/"cỗ" -> co, "chỗ"/"chợ" -> cho) nên chỉ dùng trong cặp
 STOP = set("co cho o la va voi cua cac mot nhung duoc khong rat toi minh ban nao gi de thi ma nhe a"
-           " duoi tren"  # "dưới 200k": giá do web lọc riêng
+           " duoi tren gan day"  # "dưới 200k", "gần đây": giá và khoảng cách do web lọc riêng (nhiều quán nhồi "Gần Đây" vào tên)
            # câu xã giao / hỏi chung chung, không tả nơi nào ("xin chào", "giúp tôi", "hôm nay thời tiết thế nào")
            " xin chao giup hom nay the nao gi vay oi biet on hello hi ai bao nhieu can tim kiem thoi tiet bang may".split())
 
 
-def _terms(text):
-    """Âm tiết (trừ từ đệm) + cặp âm tiết liền nhau, đã bỏ dấu, bỏ số (giá do web lọc riêng):
-    "bún bò", "ổ cắm" khớp đúng cụm."""
-    syl = re.findall(r"[a-z]+", fold(text))
-    return ([w for w in syl if w not in STOP and len(w) > 1]
-            + [a + "_" + b for a, b in zip(syl, syl[1:]) if not (a in STOP and b in STOP)])  # "có ổ" ≠ "cỗ ở"
+@lru_cache(maxsize=None)
+def _bare(word):
+    return fold(word).strip()
+
+
+def _terms(text, marks=False):
+    """Âm tiết (trừ từ đệm) + cặp âm tiết liền nhau, bỏ số (giá do web lọc riêng): "bún bò", "ổ cắm" khớp đúng cụm.
+    [marks]: giữ dấu (câu hỏi gõ có dấu) để "phở bò" không lẫn "phố bờ"; không thì bỏ dấu (câu gõ không dấu)."""
+    if marks:
+        syl = re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", str(text).lower()))
+    else:
+        syl = re.findall(r"[a-z]+", fold(text))
+    stop = [_bare(w) in STOP for w in syl]
+    return ([w for w, st in zip(syl, stop) if not st and len(w) > 1]
+            + [a + "_" + b for a, b, sa, sb in zip(syl, syl[1:], stop, stop[1:]) if not (sa and sb)])  # "có ổ" ≠ "cỗ ở"
 
 
 class Encoder:
@@ -121,16 +133,19 @@ class BM25:
             for t in self.tf[d]:
                 df[t] = df.get(t, 0) + 1
         n = len(docs)
+        self.df = df
         self.idf = {t: np.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
         lens = np.array([len(t) for t in docs], dtype=np.float32)
         self.norm = k1 * (1 - b + b * lens / max(lens.mean(), 1))
         self.k1 = k1
 
-    def query_terms(self, query):
-        terms = set(_terms(query))
-        # Cụm hai âm tiết có trong dữ liệu thì bỏ hai âm tiết lẻ: "lãng mạn" không khớp "Làng Nướng"
-        for t in [t for t in terms if "_" in t and t in self.idf]:
-            terms -= set(t.split("_"))
+    def query_terms(self, query, marks):
+        terms = set(_terms(query, marks))
+        for t in [t for t in terms if "_" in t and t in self.df]:
+            # Không dấu: cụm có trong dữ liệu thì bỏ hai âm tiết lẻ ("lang man" không khớp "Làng Nướng").
+            # Có dấu: chỉ bỏ âm tiết hầu như chỉ đi trong cụm ("lãng" ngoài "lãng mạn" là tên đường "Yên Lãng"),
+            # giữ âm tiết đứng riêng nhiều ("phở" vẫn khớp mọi quán phở dù hỏi "phở bò")
+            terms -= {w for w in t.split("_") if not marks or self.df[t] >= PAIR_SHARE * self.df.get(w, 0)}
         return terms
 
     def score(self, terms):
@@ -159,21 +174,25 @@ class Searcher:
         self.prior = np.where(np.isin(self.ids, self.pro_owner), 1.0, 0.6).astype(np.float32)
         # Từ khoá (BM25) trên cả đoạn văn và riêng phần tên + loại hình: bù cho bộ mã hoá vốn được tinh chỉnh
         # để phân loại khen/chê nên tìm thuần vector hay ra nơi sai loại (hỏi lẩu ra khách sạn)
-        self.lex_all = BM25([_terms(t) for t in self.texts])
-        self.lex_head = BM25([_terms(". ".join(str(t).split(". ")[:3])) for t in self.texts])
+        # Hai bộ: có dấu (câu hỏi gõ có dấu, không lẫn "phở"/"phố") và bỏ dấu (câu gõ không dấu)
+        heads = [". ".join(str(t).split(". ")[:3]) for t in self.texts]
+        self.lex = {m: (BM25([_terms(t, m) for t in self.texts]), BM25([_terms(h, m) for h in heads]))
+                    for m in (True, False)}
 
     def search(self, query, allowed=None, k=20):
         q = self.enc([query])[0]
         # Gộp các bảng xếp hạng (reciprocal rank fusion): không phải cân thang điểm giữa các cách
         score = _rrf(self.vecs @ q)
-        terms = self.lex_all.query_terms(query)
-        for lex in (self.lex_all.score(terms), self.lex_head.score(terms)):
+        marks = any(ord(c) > 127 for c in query)
+        lex_all, lex_head = self.lex[marks]
+        terms = lex_all.query_terms(query, marks)
+        for lex in (lex_all.score(terms), lex_head.score(terms)):
             score += np.where(lex > 0, _rrf(lex), 0)
         score *= self.prior
         # Nơi "khớp" = chứa ít nhất một từ có nghĩa của câu hỏi (không phải từ quán nào cũng có như "ngon", "quán").
         # Không nơi nào khớp thì web nói thật là chưa rõ, thay vì đưa 3 nơi chỉ "gần nghĩa" theo vector.
-        informative = {t for t in terms if self.lex_all.idf.get(t, 0) >= MIN_IDF}
-        matched = (self.lex_all.score(informative) > 0) | (self.lex_head.score(informative) > 0)
+        informative = {t for t in terms if lex_all.idf.get(t, 0) >= MIN_IDF}
+        matched = (lex_all.score(informative) > 0) | (lex_head.score(informative) > 0)
         order = np.argsort(-score)
         out = []
         for i in order:
@@ -181,22 +200,22 @@ class Searcher:
             if allowed is not None and pid not in allowed:
                 continue
             out.append({"id": pid, "score": round(float(score[i]), 4), "matched": bool(matched[i]),
-                        "reason": self._reason(pid, q, terms)})
+                        "reason": self._reason(pid, q, terms, marks)})
             if len(out) == k:
                 break
         return out
 
-    def _reason(self, pid, q, terms):
+    def _reason(self, pid, q, terms, marks):
         idx = np.nonzero(self.pro_owner == pid)[0]
         if len(idx) == 0:
             return None
         # Điểm cộng nhắc đúng từ trong câu hỏi ("phở", "hẹn hò") được ưu tiên, sau đó mới tới gần nghĩa
-        hits = np.array([len(terms & set(_terms(str(self.pro_texts[i])))) for i in idx], dtype=np.float32)
+        hits = np.array([len(terms & set(_terms(str(self.pro_texts[i]), marks))) for i in idx], dtype=np.float32)
         best = idx[int(np.argmax(self.pro_vecs[idx] @ q + 0.2 * hits))]
         return str(self.pro_texts[best])
 
 
-CLEAR = ["phở", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
+CLEAR = ["phở", "lãng mạn hẹn hò", "phở bò ngon gần đây", "pho bo", "lau yen tinh", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
          "quán nhậu view sông", "chỗ cho trẻ em vui chơi cuối tuần", "karaoke cho nhóm bạn", "khách sạn gần biển"]
 VAGUE = ["asdfgh", "xin chào", "hôm nay thời tiết thế nào", "abc xyz 123", "giúp tôi với", "bạn là ai",
          "cảm ơn nhé", "1 + 1 bằng mấy"]

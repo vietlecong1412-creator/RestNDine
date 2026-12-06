@@ -5,7 +5,7 @@
  *                                   show(): Promise<phần tử ghim | null>  kéo bản đồ cho ghim ra giữa,
  *                                   highlight(on): làm ghim nảy, open(): mở chi tiết }]
  *   Mascot.home()         huỷ gợi ý đang chạy, tắt hộp thoại, về góc
- * Bấm vào nhân vật: hộp thoại có ô hỏi ("lẩu yên tĩnh dưới 200k") và nút "Hôm nay ăn gì?", gọi
+ * Bấm vào nhân vật: hộp thoại có ô hỏi bằng câu tự nhiên và nút "Hôm nay ăn gì?", gọi
  *   hooks.ask(câu hỏi): Promise<{ results: [nơi như trên + reason] } | { error }>
  *   hooks.spin(): Promise<[nơi như trên]>   (các quán ăn gần đang mở; nhân vật quay rồi chọn một)
  * .mascot đứng yên ở góc (đo vị trí góc từ nó); .mascot-pos dịch chuyển, .mascot-hop nảy, .mascot-fig nhún.
@@ -29,7 +29,7 @@
             '<path class="m-smile" d="M53.5 63.5Q60 70 66.5 63.5"/>' +
             '<ellipse class="m-mouth" cx="60" cy="66" rx="4" ry="3.4"/>' +
         '</g></svg>';
-    var GREETING = 'Xin chào! 👋 Hôm nay bạn muốn đi đâu? Gõ vào ô tìm kiếm, hoặc bấm vào mình để hỏi kiểu “quán lẩu yên tĩnh dưới 200k” nhé.';
+    var GREETING = 'Xin chào! 👋 Hôm nay bạn muốn đi đâu? Gõ vào ô tìm kiếm, hoặc bấm vào mình để hỏi nhé.';
     var HIDDEN_KEY = 'mascotHidden';
 
     var layout, root, pos, hop, fig, bubble, text, live;
@@ -189,7 +189,7 @@
     function menu() {
         home();
         var my = token;
-        say('Bạn muốn đi đâu? Cứ tả như nói chuyện, ví dụ “lẩu cho 5 người, yên tĩnh, dưới 200k”.' +
+        say('Bạn muốn đi đâu? Cứ tả như nói chuyện nhé.' +
             '<form class="mascot-ask"><input type="text" maxlength="300" aria-label="Câu hỏi cho nhân vật" ' +
             'placeholder="Mình muốn…" required><button type="submit">Hỏi</button></form>' +
             '<button type="button" class="mascot-spin">🎲 Hôm nay ăn gì?</button>');

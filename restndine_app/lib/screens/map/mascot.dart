@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
 import '../../config/app_theme.dart';
 import '../../models/place_model.dart';
 import '../../services/place_service.dart';
@@ -59,8 +60,7 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
   /// Góc nhà: ngay trên nút "Vị trí của tôi" (right 16, bottom 34, cao 48).
   static const _homeRight = 14.0, _homeBottom = 92.0;
 
-  static const _greeting = 'Xin chào! 👋 Hôm nay bạn muốn đi đâu? Gõ vào ô tìm kiếm, hoặc chạm vào mình để hỏi '
-      'kiểu “quán lẩu yên tĩnh dưới 200k” nhé.';
+  static const _greeting = 'Xin chào! 👋 Hôm nay bạn muốn đi đâu? Gõ vào ô tìm kiếm, hoặc chạm vào mình để hỏi nhé.';
 
   // Trong một lần mở app: chỉ chào một lần; bấm ẩn thì ẩn tới khi mở lại app
   static bool _greeted = false;
@@ -335,16 +335,13 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     });
   }
 
-  Offset get _home => Offset(
-        _area.width - _homeRight - _size.width,
-        _area.height - _homeBottom - _size.height,
-      );
+  Offset get _home => Offset(_area.width - _homeRight - _size.width, _area.height - _homeBottom - _size.height);
 
   /// Chỗ đứng cạnh ghim: tay trái (mép trái nhân vật, 47% chiều cao) chạm mép phải ghim, ngang phần đầu ghim.
   Offset _beside(Rect pin) => Offset(
-        _clamp(pin.right + 2, 4, _area.width - _size.width - 4),
-        _clamp(pin.top + pin.height * .35 - _size.height * .47, _top + 4, _area.height - _size.height - 4),
-      );
+    _clamp(pin.right + 2, 4, _area.width - _size.width - 4),
+    _clamp(pin.top + pin.height * .35 - _size.height * .47, _top + 4, _area.height - _size.height - 4),
+  );
 
   static double _clamp(double v, double lo, double hi) => math.max(lo, math.min(hi, v));
 
@@ -387,34 +384,38 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     if (_hidden) {
       // Đã ẩn: để lại nút nhỏ đứng yên ở góc nhà để gọi nhân vật về
-      return Stack(children: [
-        if (widget.enabled)
-          Positioned(
-            right: _homeRight + 8,
-            bottom: _homeBottom + 8,
-            child: _ShowButton(onTap: () => setState(() => _hidden = false)),
-          ),
-      ]);
-    }
-    return LayoutBuilder(builder: (context, box) {
-      final area = box.biggest;
-      if (area != _area) {
-        if (!_area.isEmpty && _pointing) WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
-        _area = area;
-        // Góc nhà tính theo cỡ lớp phủ, hộp thoại đang nói ở góc nhà phải dời theo: mở app chậm thì lời chào
-        // đến khi chưa biết cỡ màn hình thật (cỡ 0), bàn phím mở cũng đẩy góc nhà lên
-        if (_speaking && _to == null) _bubbleAt = _pos() & _size;
-      }
       return Stack(
         children: [
-          if (_bubbleAt != null) _bubble(context, _bubbleAt!),
-          AnimatedBuilder(
-            animation: Listenable.merge([_hop, _idle, _wave, _talk]),
-            builder: (context, _) => _figure(context),
-          ),
+          if (widget.enabled)
+            Positioned(
+              right: _homeRight + 8,
+              bottom: _homeBottom + 8,
+              child: _ShowButton(onTap: () => setState(() => _hidden = false)),
+            ),
         ],
       );
-    });
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final area = box.biggest;
+        if (area != _area) {
+          if (!_area.isEmpty && _pointing) WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+          _area = area;
+          // Góc nhà tính theo cỡ lớp phủ, hộp thoại đang nói ở góc nhà phải dời theo: mở app chậm thì lời chào
+          // đến khi chưa biết cỡ màn hình thật (cỡ 0), bàn phím mở cũng đẩy góc nhà lên
+          if (_speaking && _to == null) _bubbleAt = _pos() & _size;
+        }
+        return Stack(
+          children: [
+            if (_bubbleAt != null) _bubble(context, _bubbleAt!),
+            AnimatedBuilder(
+              animation: Listenable.merge([_hop, _idle, _wave, _talk]),
+              builder: (context, _) => _figure(context),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _figure(BuildContext context) {
@@ -529,21 +530,25 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
       decoration: TextDecoration.underline,
     );
     final line = answer != null
-        ? TextSpan(children: [
-            TextSpan(text: 'Hợp với “$_question” nhất là:'),
-            for (var i = 0; i < answer.length; i++) ...[
-              TextSpan(text: '\n${i + 1}. '),
-              TextSpan(text: answer[i].$1.name, style: link, recognizer: _answerLinks[i]),
-              if (answer[i].$2 != null) TextSpan(text: ' — ${_lowerFirst(answer[i].$2!)}'),
+        ? TextSpan(
+            children: [
+              TextSpan(text: 'Hợp với “$_question” nhất là:'),
+              for (var i = 0; i < answer.length; i++) ...[
+                TextSpan(text: '\n${i + 1}. '),
+                TextSpan(text: answer[i].$1.name, style: link, recognizer: _answerLinks[i]),
+                if (answer[i].$2 != null) TextSpan(text: ' — ${_lowerFirst(answer[i].$2!)}'),
+              ],
             ],
-          ])
+          )
         : place != null
-            ? TextSpan(children: [
-                TextSpan(text: _sayHead),
-                TextSpan(text: place.name, style: link, recognizer: _openName..onTap = () => _open(place)),
-                TextSpan(text: _sayTail),
-              ])
-            : TextSpan(text: _sayText ?? _greeting);
+        ? TextSpan(
+            children: [
+              TextSpan(text: _sayHead),
+              TextSpan(text: place.name, style: link, recognizer: _openName..onTap = () => _open(place)),
+              TextSpan(text: _sayTail),
+            ],
+          )
+        : TextSpan(text: _sayText ?? _greeting);
     final textStyle = context.text.bodyMedium!.copyWith(color: colors.textPrimary, height: 1.4);
     final box = Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 2, 8),
@@ -577,7 +582,10 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     );
     final tail = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 19),
-      child: CustomPaint(size: const Size(14, 8), painter: _TailPainter(colors.card, down: above)),
+      child: CustomPaint(
+        size: const Size(14, 8),
+        painter: _TailPainter(colors.card, down: above),
+      ),
     );
     return Positioned(
       left: toLeft ? null : m.left,
@@ -611,7 +619,7 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Bạn muốn đi đâu? Cứ tả như nói chuyện, ví dụ “lẩu cho 5 người, yên tĩnh, dưới 200k”.', style: textStyle),
+        Text('Bạn muốn đi đâu? Cứ tả như nói chuyện nhé.', style: textStyle),
         const SizedBox(height: 8),
         TextField(
           controller: _askCtrl,
@@ -672,7 +680,11 @@ class _ShowButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: const SizedBox(width: 44, height: 44, child: Center(child: Text('📍', style: TextStyle(fontSize: 20)))),
+          child: const SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(child: Text('📍', style: TextStyle(fontSize: 20))),
+          ),
         ),
       ),
     );
@@ -720,13 +732,13 @@ class _TailPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = down
         ? (Path()
-          ..moveTo(0, 0)
-          ..lineTo(size.width, 0)
-          ..lineTo(size.width / 2, size.height))
+            ..moveTo(0, 0)
+            ..lineTo(size.width, 0)
+            ..lineTo(size.width / 2, size.height))
         : (Path()
-          ..moveTo(0, size.height)
-          ..lineTo(size.width, size.height)
-          ..lineTo(size.width / 2, 0));
+            ..moveTo(0, size.height)
+            ..lineTo(size.width, size.height)
+            ..lineTo(size.width / 2, 0));
     canvas.drawPath(path..close(), Paint()..color = color);
   }
 
@@ -783,7 +795,14 @@ class _MascotPainter extends CustomPainter {
     );
     canvas.translate(0, bob);
     _drawArm(canvas, const Offset(27, 75), const Offset(30, 76), const Offset(12, 92), const Offset(11, 93), armLeft);
-    _drawArm(canvas, const Offset(93, 75), const Offset(90, 76), const Offset(108, 92), const Offset(109, 93), armRight);
+    _drawArm(
+      canvas,
+      const Offset(93, 75),
+      const Offset(90, 76),
+      const Offset(108, 92),
+      const Offset(109, 93),
+      armRight,
+    );
     canvas.drawPath(_bodyPath, fill..color = body);
     canvas.drawPath(
       _bodyPath,
@@ -816,7 +835,10 @@ class _MascotPainter extends CustomPainter {
     canvas.drawOval(Rect.fromCenter(center: const Offset(41.5, 63), width: 9, height: 5.6), fill);
     canvas.drawOval(Rect.fromCenter(center: const Offset(78.5, 63), width: 9, height: 5.6), fill);
     if (mouthOpen) {
-      canvas.drawOval(Rect.fromCenter(center: const Offset(60, 66), width: 8, height: 6.8), fill..color = const Color(0xFF9F1239));
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(60, 66), width: 8, height: 6.8),
+        fill..color = const Color(0xFF9F1239),
+      );
     } else {
       canvas.drawPath(
         Path()
