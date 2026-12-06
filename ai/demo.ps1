@@ -1,8 +1,10 @@
-﻿# Bật AI trên máy + Cloudflare Tunnel để bản web trên Render dùng được trợ lý AI.
+﻿# Bật AI trên máy + ngrok (tên miền cố định) để bản web trên Render dùng được trợ lý AI.
 # Chạy: powershell -ExecutionPolicy Bypass -File ai\demo.ps1   (Ctrl+C để tắt cả hai)
-# In ra Ai__ServiceUrl và Ai__Key để dán vào Environment của dịch vụ trên Render.
+# Render > Environment chỉ cần đặt một lần: Ai__ServiceUrl = https://<DOMAIN> và Ai__Key (in ra bên dưới).
+# Lần đầu trên máy mới: winget install ngrok.ngrok; ngrok config add-authtoken <token trong dashboard ngrok>
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$domain = 'hacksaw-backup-humid.ngrok-free.dev'   # tên miền tĩnh miễn phí của tài khoản ngrok
 
 # Khoá bí mật dùng lại giữa các lần chạy (ai/.ai_key, không đưa lên git)
 $keyFile = Join-Path $here '.ai_key'
@@ -13,29 +15,27 @@ if (-not (Test-Path $keyFile)) {
 }
 $env:AI_KEY = (Get-Content $keyFile -Raw).Trim()
 
-$cloudflared = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
-if (-not $cloudflared) { $cloudflared = Join-Path ${env:ProgramFiles(x86)} 'cloudflared\cloudflared.exe' }
-if (-not (Test-Path $cloudflared)) { throw 'Chưa cài cloudflared: winget install --id Cloudflare.cloudflared' }
+$ngrok = (Get-Command ngrok -ErrorAction SilentlyContinue).Source
+if (-not $ngrok) { $ngrok = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ngrok.exe' }   # cửa sổ mở trước khi cài
+if (-not (Test-Path $ngrok)) { throw 'Chưa cài ngrok: winget install ngrok.ngrok (rồi mở cửa sổ PowerShell mới)' }
 
-# Tunnel tạm (trycloudflare.com): không cần tài khoản, nhưng mỗi lần chạy ra URL mới
-$log = Join-Path $env:TEMP 'restndine_tunnel.log'
+$log = Join-Path $env:TEMP 'restndine_ngrok.log'
 Remove-Item $log -ErrorAction SilentlyContinue
-$tunnel = Start-Process $cloudflared -WindowStyle Hidden -PassThru `
-    -ArgumentList 'tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:8008', '--logfile', "`"$log`""
+$tunnel = Start-Process $ngrok -WindowStyle Hidden -PassThru `
+    -ArgumentList 'http', '8008', "--url=https://$domain", '--log', "`"$log`""
 try {
-    $url = $null
-    for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+    # ngrok báo tunnel đã mở qua API cục bộ cổng 4040
+    $up = $false
+    for ($i = 0; $i -lt 30 -and -not $up; $i++) {
         Start-Sleep -Milliseconds 500
-        if (Test-Path $log) {
-            $m = Select-String -Path $log -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
-            if ($m) { $url = $m.Matches[0].Value }
-        }
+        if ($tunnel.HasExited) { break }
+        try { $up = @((Invoke-RestMethod http://127.0.0.1:4040/api/tunnels).tunnels).Count -gt 0 } catch { }
     }
-    if (-not $url) { throw "Không lấy được URL tunnel, xem $log" }
+    if (-not $up) { throw "ngrok không mở được tunnel (chưa add-authtoken, hoặc đang chạy ngrok ở cửa sổ khác?). Xem $log" }
 
     Write-Host ''
-    Write-Host 'Dán 2 biến này vào Render > Environment rồi Save (Render tự khởi động lại web):' -ForegroundColor Green
-    Write-Host "  Ai__ServiceUrl = $url"
+    Write-Host 'Tunnel đã mở. Render > Environment (chỉ cần đặt một lần):' -ForegroundColor Green
+    Write-Host "  Ai__ServiceUrl = https://$domain"
     Write-Host "  Ai__Key        = $env:AI_KEY"
     Write-Host ''
 

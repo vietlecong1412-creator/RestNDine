@@ -20,14 +20,19 @@ from pipeline import classify, open_db, summarize_place
 from summarize import summarize
 
 app = FastAPI(title="RestNDine AI")
-# Mở ra ngoài qua Cloudflare Tunnel (cho bản trên Render): yêu cầu đi qua Cloudflare luôn có header
-# Cf-Connecting-IP và phải kèm X-Ai-Key = AI_KEY. Web chạy trên máy gọi thẳng 127.0.0.1 nên không cần khoá.
+# Mở ra ngoài qua tunnel (ngrok / Cloudflare, cho bản trên Render): yêu cầu qua tunnel luôn có header
+# X-Forwarded-For (Cloudflare thêm Cf-Connecting-IP) và phải kèm X-Ai-Key = AI_KEY.
+# Web chạy trên máy gọi thẳng 127.0.0.1 nên không có các header này, không cần khoá.
 AI_KEY = os.environ.get("AI_KEY", "")
+
+
+def _from_tunnel(request: Request) -> bool:
+    return "x-forwarded-for" in request.headers or "cf-connecting-ip" in request.headers
 
 
 @app.middleware("http")
 async def require_key_from_tunnel(request: Request, call_next):
-    if "cf-connecting-ip" in request.headers and not (
+    if _from_tunnel(request) and not (
             AI_KEY and hmac.compare_digest(request.headers.get("x-ai-key", ""), AI_KEY)):
         return JSONResponse({"detail": "Thiếu hoặc sai X-Ai-Key"}, status_code=401)
     return await call_next(request)
@@ -89,7 +94,7 @@ def _run(place_id):
 async def analyze_place(place_id: int, request: Request):
     # Phân tích đọc/ghi CSDL trên máy (SQL Server). Bản trên Render dùng Supabase nên gọi qua tunnel chỉ ghi đè
     # nhầm dữ liệu máy và chiếm GPU giữa buổi demo: chỉ nhận yêu cầu gọi thẳng trên máy.
-    if "cf-connecting-ip" in request.headers:
+    if _from_tunnel(request):
         raise HTTPException(403, "Phân tích bình luận chỉ chạy cho web trên máy (CSDL SQL Server cục bộ)")
     async with _lock:
         try:
