@@ -266,14 +266,31 @@
             if (bubble.classList.contains('show') && text.querySelector('.mascot-ask')) home(); else menu();
         });
         // Nhân vật cử động liên tục nên phải có nút tắt (WCAG 2.2.2); ẩn đến khi đóng tab
+        // Ẩn rồi thì để lại nút nhỏ (không cử động) ở góc để gọi nhân vật về
+        var show = document.createElement('button');
+        show.type = 'button';
+        show.className = 'mascot-show';
+        show.title = 'Hiện nhân vật';
+        show.setAttribute('aria-label', 'Hiện nhân vật');
+        show.textContent = '📍';
+        function setHidden(h) {
+            root.hidden = h;
+            show.hidden = !h;
+            if (h) sessionStorage.setItem(HIDDEN_KEY, '1'); else sessionStorage.removeItem(HIDDEN_KEY);
+        }
         root.querySelector('.mascot-hide').addEventListener('click', function () {
             home();
-            root.hidden = true;
-            sessionStorage.setItem(HIDDEN_KEY, '1');
+            setHidden(true);
+            show.focus();
+        });
+        show.addEventListener('click', function () {
+            setHidden(false);
+            figBtn.focus();
         });
         addEventListener('resize', function () { if (target) home(); });
-        root.hidden = sessionStorage.getItem(HIDDEN_KEY) === '1';
+        setHidden(sessionStorage.getItem(HIDDEN_KEY) === '1');
         layout.appendChild(root);
+        layout.appendChild(show);
 
         setTimeout(function () {
             if (root.hidden || target || bubble.classList.contains('show')) return;

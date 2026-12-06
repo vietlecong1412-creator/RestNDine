@@ -385,7 +385,17 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    if (_hidden) return const SizedBox.shrink();
+    if (_hidden) {
+      // Đã ẩn: để lại nút nhỏ đứng yên ở góc nhà để gọi nhân vật về
+      return Stack(children: [
+        if (widget.enabled)
+          Positioned(
+            right: _homeRight + 8,
+            bottom: _homeBottom + 8,
+            child: _ShowButton(onTap: () => setState(() => _hidden = false)),
+          ),
+      ]);
+    }
     return LayoutBuilder(builder: (context, box) {
       final area = box.biggest;
       if (area != _area) {
@@ -645,6 +655,30 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
 }
 
 /// Nút nhỏ ở góc nhân vật để ẩn nó (người không thích hình động vẫn tắt được).
+class _ShowButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ShowButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tooltip(
+      message: 'Hiện nhân vật',
+      child: Material(
+        color: colors.card,
+        shape: const CircleBorder(),
+        elevation: 2,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: const SizedBox(width: 44, height: 44, child: Center(child: Text('📍', style: TextStyle(fontSize: 20)))),
+        ),
+      ),
+    );
+  }
+}
+
 class _HideButton extends StatelessWidget {
   final VoidCallback onTap;
 

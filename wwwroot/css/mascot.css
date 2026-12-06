@@ -147,7 +147,24 @@
   opacity: .75;
 }
 .mascot-hide:hover, .mascot-hide:focus-visible { opacity: 1; }
-.mascot-open:focus-visible, .mascot-close:focus-visible, .mascot-hide:focus-visible {
+.mascot-show {   /* nút gọi nhân vật về khi đã ẩn, cùng góc với nhân vật */
+  position: fixed;
+  right: 82px;
+  bottom: 48px;
+  z-index: 1210;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.2rem;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+  cursor: pointer;
+}
+.mascot-show[hidden] { display: none; }
+.mascot-open:focus-visible, .mascot-close:focus-visible, .mascot-hide:focus-visible, .mascot-show:focus-visible {
   outline: 2px solid var(--primary, #f97316);
   outline-offset: 2px;
 }

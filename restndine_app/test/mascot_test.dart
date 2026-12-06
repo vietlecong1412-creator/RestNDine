@@ -107,5 +107,11 @@ void main() {
     await tester.tap(find.byTooltip('Ẩn nhân vật'));
     await tester.pump();
     expect(find.byTooltip('Ẩn nhân vật'), findsNothing);
+
+    // Còn nút nhỏ để gọi nhân vật về
+    await tester.tap(find.byTooltip('Hiện nhân vật'));
+    await tester.pump();
+    expect(find.byTooltip('Ẩn nhân vật'), findsOneWidget);
+    expect(find.byTooltip('Hiện nhân vật'), findsNothing);
   });
 }
