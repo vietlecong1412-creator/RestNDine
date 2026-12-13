@@ -12,14 +12,6 @@
 /* Bấm vào nhân vật để hỏi */
 .mascot-talk { display: block; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; border-radius: 50%; }
 .mascot-talk:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
-.mascot-ask { display: flex; gap: 6px; margin-top: 8px; }
-.mascot-ask input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #d0d5dd; border-radius: 8px; font: inherit; }
-.mascot-ask button, .mascot-spin { padding: 6px 10px; border: 0; border-radius: 8px; background: #ea580c; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.mascot-spin { margin-top: 6px; width: 100%; background: #fff3eb; color: #c2410c; }
-.mascot-list { margin: 6px 0 0; padding-left: 18px; }
-.mascot-list li + li { margin-top: 4px; }
-.dark-theme .mascot-ask input { background: #1f2124; color: #e8eaed; border-color: #3c4043; }
-.dark-theme .mascot-spin { background: #3a2a20; color: #fdba74; }
 .mascot-svg {
   display: block;
   width: 100%;
@@ -179,3 +171,61 @@
   .mascot { position: absolute; right: 62px; bottom: 432px; width: 52px; transition: bottom .3s cubic-bezier(.4, 0, .2, 1); }
   .map-layout.sidebar-collapsed .mascot { bottom: 96px; }
 }
+
+/* ── Khung chat trợ lý AI (wwwroot/js/assistant-chat.js), mở khi bấm nhân vật ── */
+.ac-panel {
+  position: fixed; right: 16px; bottom: 120px; z-index: 1220;   /* trên nhân vật (1210) */
+  width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100dvh - 160px));
+  display: flex; flex-direction: column;
+  background: var(--bg-card, #fff); color: var(--text-primary, #202124);
+  border: 1px solid var(--border, rgba(0,0,0,.08)); border-radius: var(--radius-lg, 18px);
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.ac-panel[hidden] { display: none; }
+.ac-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--primary, #f97316); color: #fff; }
+.ac-title { flex: 1; font-weight: 700; }
+.ac-head button { border: 0; background: rgba(255,255,255,.18); color: #fff; border-radius: 8px; cursor: pointer; font: inherit; }
+.ac-new { padding: 4px 8px; font-size: .8rem !important; }
+.ac-close { width: 28px; height: 28px; font-size: 1.2rem !important; line-height: 1; }
+.ac-log { flex: 1; overflow-y: auto; margin: 0; padding: 12px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ac-msg { max-width: 88%; }
+.ac-msg p { margin: 0; padding: 8px 11px; border-radius: 14px; line-height: 1.4; white-space: pre-wrap; }
+.ac-user { align-self: flex-end; }
+.ac-user p { background: var(--primary, #f97316); color: #fff; border-bottom-right-radius: 4px; }
+.ac-bot p { background: var(--bg, #f1f3f4); border-bottom-left-radius: 4px; }
+.ac-error p { background: #fef2f2; color: #b91c1c; }
+.ac-place {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 6px; padding: 8px 10px; text-align: left;
+  background: var(--bg-card, #fff); color: inherit; border: 1px solid var(--border-hover, rgba(249,115,22,.4));
+  border-radius: 10px; cursor: pointer; font: inherit;
+}
+.ac-place:hover, .ac-place:focus-visible { background: var(--primary-glow, rgba(249,115,22,.12)); }
+.ac-place-name { font-weight: 700; }
+.ac-place-meta, .ac-place-why { font-size: .82rem; color: var(--text-secondary, #5f6368); }
+.ac-tag { font-weight: 600; padding: 0 6px; border-radius: 6px; }
+.ac-tag-old { background: #dcfce7; color: #166534; }
+.ac-tag-new { background: #dbeafe; color: #1e40af; }
+.ac-msg .ac-note { margin-top: 4px; padding: 0 4px; background: none; font-size: .8rem; color: var(--text-muted, #70757a); }
+.ac-typing p { display: flex; gap: 4px; }
+.ac-typing span:not(.visually-hidden) { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted, #999); animation: ac-dot 1s infinite; }
+.ac-typing span:nth-child(2) { animation-delay: .15s; }
+.ac-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes ac-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ac-typing span { animation: none !important; } }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
+.ac-chips:not(:empty) { padding-bottom: 8px; }
+.ac-chip { padding: 5px 10px; border: 1px solid var(--border-hover, rgba(249,115,22,.4)); border-radius: 999px; background: none; color: var(--primary-dark, #ea580c); cursor: pointer; font: inherit; font-size: .85rem; }
+.ac-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border, rgba(0,0,0,.08)); }
+.ac-form input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border, #d0d5dd); border-radius: 999px; background: var(--bg, #fff); color: inherit; font: inherit; }
+.ac-form button { width: 40px; border: 0; border-radius: 50%; background: var(--primary, #f97316); color: #fff; cursor: pointer; }
+.ac-form button:disabled { opacity: .5; cursor: wait; }
+.dark-theme .ac-error p { background: #3b1d1d; color: #fca5a5; }
+.dark-theme .ac-tag-old { background: #14532d; color: #bbf7d0; }
+.dark-theme .ac-tag-new { background: #1e3a8a; color: #bfdbfe; }
+@media (max-width: 768px) {
+  .ac-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 75dvh; border-radius: 18px 18px 0 0; }
+}
+
+/* Bộ lọc thủ công thu gọn sau nút "Lọc" (trợ lý chat là cách tìm chính) */
+.manual-filters-toggle { margin-bottom: .4rem; }
+.manual-filters[hidden] { display: none; }

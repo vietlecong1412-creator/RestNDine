@@ -252,6 +252,12 @@
                     </div>
                 </div>
 
+                @* Cách tìm chính là trợ lý AI (bấm nhân vật); bộ lọc thủ công thu gọn sau nút này *@
+                <div class="gm-filter-row manual-filters-toggle">
+                    <button type="button" class="gm-chip" id="ask-ai" title="Trò chuyện với trợ lý AI để được gợi ý quán">🤖 Hỏi trợ lý AI</button>
+                    <button type="button" class="gm-chip" id="toggle-filters" aria-expanded="false" aria-controls="manual-filters">⚙️ Lọc thủ công</button>
+                </div>
+                <div class="manual-filters" id="manual-filters" hidden>
                 @* Phân loại địa điểm chips *@
                 <div class="price-chips-container" style="margin-bottom: 0.4rem;">
                     <div class="price-chips" id="category-chips">
@@ -295,6 +301,7 @@
                         <option value="reviews">Nhiều đánh giá nhất</option>
                         <option value="distance">Gần nhất</option>
                     </select>
+                </div>
                 </div>
 
                 @* Vị trí *@
@@ -387,6 +394,7 @@
 <script src="~/js/place-panel.js" asp-append-version="true"></script>
 <link rel="stylesheet" href="~/css/mascot.css" asp-append-version="true" />
 <script src="~/js/mascot.js" asp-append-version="true"></script>
+<script src="~/js/assistant-chat.js" asp-append-version="true"></script>
 <script>
 (function () {
     // ── Combined Data ──
@@ -986,31 +994,23 @@
     }
     var placeById = {};
     allPlaces.forEach(function (r) { placeById[r.id] = r; });
-    // Bấm vào nhân vật: hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa)
-    async function mascotAsk(q) {
-        // Chưa biết vị trí thì tìm quanh tâm bản đồ (center=true: máy chủ không ghi "cách bạn x km")
-        var c = userLatLng || map.getCenter();
-        var url = '/api/places/ask?q=' + encodeURIComponent(q) + '&lat=' + c.lat + '&lng=' + c.lng +
-            (userLatLng ? '' : '&center=true');
-        try {
-            var res = await fetch(url), d = await res.json();
-            if (!res.ok) return { error: d.message || 'Mình đang bận, bạn thử lại sau nhé.' };
-            if (!d.results.length) return { error: d.message };
-            return { results: d.results.map(function (x) { return [placeById[x.id], x.reason]; })
-                .filter(function (x) { return x[0] && markers[x[0]._idx]; })
-                .map(function (x) { var m = mascotPlace(x[0]); m.reason = x[1]; return m; }) };
-        } catch (e) {
-            return { error: 'Không kết nối được máy chủ.' };
+    // Bấm vào nhân vật: khung chat trợ lý AI (wwwroot/js/assistant-chat.js). Chưa có vị trí thì tìm quanh tâm bản đồ
+    AssistantChat.init({
+        where: function () {
+            var c = userLatLng || map.getCenter();
+            return { lat: c.lat, lng: c.lng, center: !userLatLng };
+        },
+        place: function (id) {
+            var r = placeById[id];
+            return r && markers[r._idx] ? mascotPlace(r) : null;
         }
-    }
-    // "Hôm nay ăn gì?": quán ăn đang mở trong 3 km quanh bạn (chưa biết vị trí thì quanh tâm bản đồ)
-    function mascotSpin() {
-        var c = userLatLng || map.getCenter();
-        return Promise.resolve(allPlaces.filter(function (r) {
-            return r.type === 'restaurant' && r.openNow === true && markers[r._idx] &&
-                calcDistance(c.lat, c.lng, r.latitude, r.longitude) <= 3;
-        }).map(mascotPlace));
-    }
+    });
+    document.getElementById('ask-ai').addEventListener('click', AssistantChat.toggle);
+    document.getElementById('toggle-filters').addEventListener('click', function () {
+        var box = document.getElementById('manual-filters');
+        box.hidden = !box.hidden;
+        this.setAttribute('aria-expanded', String(!box.hidden));
+    });
     function mascotStop() {
         clearTimeout(mascotTimer);
         Mascot.home();
@@ -1648,7 +1648,7 @@
     initMobileSidebarToggle();
     renderDealsCarousel();
     renderDealsBannerSection();
-    Mascot.init(document.querySelector('.map-layout'), { ask: mascotAsk, spin: mascotSpin });
+    Mascot.init(document.querySelector('.map-layout'), { chat: AssistantChat.open });
 
     // Không hiện thông báo "Tìm thấy N địa điểm" mỗi lần tải trang: số đã có trên thanh bên, thông báo che nội dung trên điện thoại
 

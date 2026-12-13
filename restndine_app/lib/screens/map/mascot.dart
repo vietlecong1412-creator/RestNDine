@@ -17,8 +17,7 @@ typedef MascotReveal = ({Rect pin, double top});
 ///
 /// Mở bản đồ thì vẫy tay chào. Tìm kiếm xong, [MapMascotState.suggest] chọn ngẫu nhiên một nơi
 /// gần bạn, nhờ bản đồ đưa ghim nơi đó ra giữa ([reveal]) rồi nhảy tới chỉ vào và nói một điểm cộng
-/// trong tóm tắt AI của nơi đó. Chạm vào nhân vật: hỏi bằng câu tự nhiên ([ask]) hoặc nhờ chọn giúp quán
-/// ăn hôm nay ([spinPool]). Là lớp phủ cả bản đồ (Positioned.fill) nhưng chỉ các nút và hộp thoại
+/// trong tóm tắt AI của nơi đó. Chạm vào nhân vật: mở khung chat trợ lý AI ([onChat]). Là lớp phủ cả bản đồ (Positioned.fill) nhưng chỉ các nút và hộp thoại
 /// nhận chạm: kéo bản đồ xuyên qua nhân vật được.
 class MapMascot extends StatefulWidget {
   const MapMascot({
@@ -27,8 +26,7 @@ class MapMascot extends StatefulWidget {
     required this.reveal,
     required this.onTarget,
     required this.onOpen,
-    this.ask,
-    this.spinPool,
+    this.onChat,
   });
 
   /// false thì thu nhỏ ẩn đi và về góc (đang xem thẻ địa điểm, đang chỉ đường).
@@ -43,11 +41,8 @@ class MapMascot extends StatefulWidget {
   /// Chạm tên nơi trong hộp thoại.
   final ValueChanged<PlaceModel> onOpen;
 
-  /// Hỏi bằng câu tự nhiên: tối đa 3 nơi kèm lý do, hoặc lời báo lỗi.
-  final Future<({List<(PlaceModel, String?)> results, String? error})> Function(String question)? ask;
-
-  /// Các quán ăn đang mở gần bạn cho nút "Hôm nay ăn gì?".
-  final List<PlaceModel> Function()? spinPool;
+  /// Chạm vào nhân vật: mở khung chat trợ lý AI (assistant_sheet.dart).
+  final VoidCallback? onChat;
 
   @override
   State<MapMascot> createState() => MapMascotState();
@@ -72,11 +67,6 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
   final _service = PlaceService();
   final _random = math.Random();
   final _openName = TapGestureRecognizer();
-  final _askCtrl = TextEditingController();
-  final _askFocus = FocusNode();
-
-  /// Một nút bấm cho mỗi tên nơi trong câu trả lời; tạo lại mỗi lần trả lời.
-  List<TapGestureRecognizer> _answerLinks = [];
 
   /// Một vòng 4,8 s: nhún 2 lần, chọc tay 3 lần, chớp mắt 1 lần.
   late final _idle = AnimationController(vsync: this, duration: const Duration(milliseconds: 4800));
@@ -103,12 +93,10 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
   PlaceModel? _target;
 
   // Hộp thoại: [_sayHead] + tên [_sayPlace] + [_sayTail]; không có nơi thì [_sayText] (null = lời chào);
-  // [_answer] là danh sách trả lời câu hỏi [_question]; [_asking] là ô hỏi. [_bubbleAt] là chỗ nhân vật đứng lúc nói
+  // [_bubbleAt] là chỗ nhân vật đứng lúc nói
   PlaceModel? _sayPlace;
   String _sayHead = '', _sayTail = '';
-  String? _sayText, _question;
-  List<(PlaceModel, String?)>? _answer;
-  bool _asking = false;
+  String? _sayText;
   Rect? _bubbleAt;
 
   /// Đang chọn nơi hoặc đang chỉ: màn hình bản đồ gọi [home] khi kết quả tìm kiếm đổi hay bản đồ bị dời đi.
@@ -147,11 +135,6 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     _greetTimer?.cancel();
     _quietTimer?.cancel();
     _openName.dispose();
-    _askCtrl.dispose();
-    _askFocus.dispose();
-    for (final r in _answerLinks) {
-      r.dispose();
-    }
     _idle.dispose();
     _hop.dispose();
     _wave.dispose();
@@ -197,58 +180,6 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     return true;
   }
 
-  /// Chạm vào nhân vật: mở ô hỏi (đang mở thì đóng).
-  void _menu() {
-    if (_speaking && _asking) return home();
-    home();
-    _say(asking: true);
-    _askFocus.requestFocus();
-  }
-
-  Future<void> _ask(String question) async {
-    final q = question.trim();
-    final ask = widget.ask;
-    if (q.isEmpty || ask == null) return;
-    _askFocus.unfocus(); // đóng bàn phím: bản đồ cao lại trước khi đưa ghim ra giữa
-    final my = ++_token;
-    _suggesting = true;
-    _say(text: 'Để mình nghĩ chút… 🤔');
-    _quietTimer?.cancel();
-    final r = await ask(q);
-    if (my != _token || !mounted) return;
-    if (r.results.isEmpty) {
-      _suggesting = false;
-      _say(text: r.error ?? 'Mình chưa tìm được chỗ nào hợp. Bạn thử tả khác đi?');
-      return;
-    }
-    if (!await _pointAt(r.results.first.$1, my)) return;
-    _askCtrl.clear();
-    _say(answer: r.results, question: q, seconds: 30); // danh sách dài hơn: cho đọc lâu hơn
-  }
-
-  Future<void> _spin() async {
-    _askFocus.unfocus();
-    final pool = widget.spinPool?.call() ?? const <PlaceModel>[];
-    final my = ++_token;
-    if (pool.isEmpty) {
-      _say(text: 'Quanh đây chưa có quán ăn nào đang mở để mình chọn 😅');
-      return;
-    }
-    _suggesting = true;
-    final pick = pool[_random.nextInt(pool.length)];
-    if (!_still) {
-      // Quay: tên quán đổi liên tục, chậm dần rồi dừng
-      _wave.forward(from: 0);
-      for (var d = 60.0; d < 320; d *= 1.18) {
-        _say(text: '🎲 ${pool[_random.nextInt(pool.length)].name}');
-        await Future<void>.delayed(Duration(milliseconds: d.round()));
-        if (my != _token || !mounted) return;
-      }
-    }
-    if (!await _pointAt(pick, my)) return;
-    _say(place: pick, head: 'Chốt! Hôm nay ăn ở ', tail: ' nhé 😋');
-  }
-
   /// Huỷ gợi ý đang chạy, tắt hộp thoại, về góc nhà.
   void home() {
     if (!_suggesting && !_speaking && _target == null && _to == null && !_hop.isAnimating) return;
@@ -260,7 +191,6 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
       widget.onTarget(null);
     }
     if (!mounted) return;
-    if (_asking) _askFocus.unfocus();
     _wave.stop();
     _talk.stop();
     setState(() {
@@ -277,37 +207,19 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     _say();
   }
 
-  /// Nói một câu (không truyền gì = lời chào). Ô hỏi ([asking]) không tự tắt vì người dùng đang gõ.
-  void _say({
-    PlaceModel? place,
-    String head = '',
-    String tail = '',
-    String? text,
-    List<(PlaceModel, String?)>? answer,
-    String? question,
-    bool asking = false,
-    int seconds = 15,
-  }) {
+  /// Nói một câu (không truyền gì = lời chào).
+  void _say({PlaceModel? place, String head = '', String tail = '', String? text, int seconds = 15}) {
     _quietTimer?.cancel();
-    for (final r in _answerLinks) {
-      r.dispose();
-    }
-    _answerLinks = [
-      for (final (p, _) in answer ?? const <(PlaceModel, String?)>[]) TapGestureRecognizer()..onTap = () => _open(p),
-    ];
     setState(() {
       _speaking = true;
       _sayPlace = place;
       _sayHead = head;
       _sayTail = tail;
       _sayText = text;
-      _answer = answer;
-      _question = question;
-      _asking = asking;
       _bubbleAt = _pos() & _size;
     });
-    if (!_still && !asking) _talk.forward(from: 0);
-    if (!asking) _quietTimer = Timer(Duration(seconds: seconds), home);
+    if (!_still) _talk.forward(from: 0);
+    _quietTimer = Timer(Duration(seconds: seconds), home);
   }
 
   void _open(PlaceModel place) {
@@ -461,12 +373,17 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
                   bottom: 0,
                   width: _size.width,
                   height: _size.height,
-                  // Chạm vào nhân vật để hỏi (lúc không có hàm hỏi thì chỉ để nhìn)
+                  // Chạm vào nhân vật để mở trợ lý chat (lúc không có thì chỉ để nhìn)
                   child: Semantics(
-                    button: widget.ask != null,
-                    label: widget.ask != null ? 'Hỏi nhân vật' : null,
+                    button: widget.onChat != null,
+                    label: widget.onChat != null ? 'Trò chuyện với trợ lý AI' : null,
                     child: GestureDetector(
-                      onTap: widget.ask != null ? _menu : null,
+                      onTap: widget.onChat == null
+                          ? null
+                          : () {
+                              home();
+                              widget.onChat!();
+                            },
                       child: Transform.rotate(
                         angle: tilt,
                         alignment: Alignment.bottomCenter,
@@ -523,24 +440,13 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
     final toLeft = m.center.dx >= _area.width / 2;
     final above = m.top - _top >= 130;
     final maxWidth = math.max(140.0, math.min(270.0, toLeft ? m.right - 8 : _area.width - m.left - 8));
-    final place = _sayPlace, answer = _answer;
+    final place = _sayPlace;
     final link = TextStyle(
       color: context.scheme.primary,
       fontWeight: FontWeight.w700,
       decoration: TextDecoration.underline,
     );
-    final line = answer != null
-        ? TextSpan(
-            children: [
-              TextSpan(text: 'Hợp với “$_question” nhất là:'),
-              for (var i = 0; i < answer.length; i++) ...[
-                TextSpan(text: '\n${i + 1}. '),
-                TextSpan(text: answer[i].$1.name, style: link, recognizer: _answerLinks[i]),
-                if (answer[i].$2 != null) TextSpan(text: ' — ${_lowerFirst(answer[i].$2!)}'),
-              ],
-            ],
-          )
-        : place != null
+    final line = place != null
         ? TextSpan(
             children: [
               TextSpan(text: _sayHead),
@@ -565,9 +471,7 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
           Flexible(
             child: Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: _asking
-                  ? _askForm(context, textStyle)
-                  : Semantics(liveRegion: true, child: Text.rich(line, style: textStyle)),
+              child: Semantics(liveRegion: true, child: Text.rich(line, style: textStyle)),
             ),
           ),
           IconButton(
@@ -610,42 +514,6 @@ class MapMascotState extends State<MapMascot> with TickerProviderStateMixin {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _askForm(BuildContext context, TextStyle textStyle) {
-    final colors = context.colors;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Bạn muốn đi đâu? Cứ tả như nói chuyện nhé.', style: textStyle),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _askCtrl,
-          focusNode: _askFocus,
-          maxLength: 300,
-          textInputAction: TextInputAction.search,
-          onSubmitted: _ask,
-          decoration: InputDecoration(
-            isDense: true,
-            counterText: '',
-            hintText: 'Mình muốn…',
-            border: const OutlineInputBorder(),
-            suffixIcon: IconButton(
-              tooltip: 'Hỏi',
-              icon: Icon(Icons.send_rounded, color: context.scheme.primary),
-              onPressed: () => _ask(_askCtrl.text),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextButton(
-          onPressed: _spin,
-          style: TextButton.styleFrom(backgroundColor: colors.brand.withValues(alpha: 0.1)),
-          child: const Text('🎲 Hôm nay ăn gì?'),
-        ),
-      ],
     );
   }
 

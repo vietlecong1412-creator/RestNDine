@@ -103,14 +103,41 @@ async def analyze_place(place_id: int, request: Request):
             raise HTTPException(404, str(e)) from e
 
 
-@app.get("/search")
-async def search(q: str, k: int = 30):
-    """Nơi gần nghĩa với câu hỏi nhất, kèm điểm cộng AI sát câu hỏi nhất làm lý do (ai/search.py)."""
-    q = q.strip()[:300]
+@app.post("/search")
+async def search_in(request: Request):
+    """Nơi gần nghĩa với câu hỏi nhất trong [allowed] (id nơi trong bán kính phương tiện, web lọc sẵn),
+    kèm điểm cộng AI sát câu hỏi nhất làm lý do (ai/search.py)."""
+    body = await request.json()
+    q = str(body.get("q", "")).strip()[:300]
+    allowed = {int(i) for i in body.get("allowed") or []}
     if not q:
         raise HTTPException(400, "Thiếu câu hỏi")
     try:
         s = await asyncio.to_thread(searcher)
     except FileNotFoundError as e:
         raise HTTPException(503, "Chưa dựng chỉ mục tìm kiếm: chạy python search.py build") from e
-    return {"results": await asyncio.to_thread(s.search, q, None, max(1, min(k, 50)))}
+    k = max(1, min(int(body.get("k", 40)), 100))
+    return {"results": await asyncio.to_thread(s.search, q, allowed, k)}
+
+
+# Trợ lý chat (ai/assistant.py): Qwen hiểu câu hỏi, web chọn quán, Qwen viết lời tư vấn
+@app.post("/chat/understand")
+async def chat_understand(request: Request):
+    import assistant
+    body = await request.json()
+    try:
+        return await asyncio.to_thread(assistant.understand, body.get("messages") or [], body.get("profile"))
+    except (httpx.HTTPError, ValueError) as e:
+        raise HTTPException(503, f"Qwen chưa trả lời được: {e}") from e
+
+
+@app.post("/chat/reply")
+async def chat_reply(request: Request):
+    import assistant
+    body = await request.json()
+    try:
+        text = await asyncio.to_thread(assistant.reply, body.get("messages") or [], body.get("picks") or [],
+                                       str(body.get("note") or ""), body.get("radius"))
+    except (httpx.HTTPError, ValueError) as e:
+        raise HTTPException(503, f"Qwen chưa trả lời được: {e}") from e
+    return {"text": text}

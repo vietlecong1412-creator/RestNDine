@@ -5,9 +5,7 @@
  *                                   show(): Promise<phần tử ghim | null>  kéo bản đồ cho ghim ra giữa,
  *                                   highlight(on): làm ghim nảy, open(): mở chi tiết }]
  *   Mascot.home()         huỷ gợi ý đang chạy, tắt hộp thoại, về góc
- * Bấm vào nhân vật: hộp thoại có ô hỏi bằng câu tự nhiên và nút "Hôm nay ăn gì?", gọi
- *   hooks.ask(câu hỏi): Promise<{ results: [nơi như trên + reason] } | { error }>
- *   hooks.spin(): Promise<[nơi như trên]>   (các quán ăn gần đang mở; nhân vật quay rồi chọn một)
+ * Bấm vào nhân vật: gọi hooks.chat() (mở khung chat trợ lý AI, wwwroot/js/assistant-chat.js).
  * .mascot đứng yên ở góc (đo vị trí góc từ nó); .mascot-pos dịch chuyển, .mascot-hop nảy, .mascot-fig nhún.
  */
 (function () {
@@ -185,61 +183,6 @@
         return true;
     }
 
-    // ── Bấm vào nhân vật: hỏi bằng câu tự nhiên, hoặc nhờ chọn giúp quán ăn hôm nay ──
-    function menu() {
-        home();
-        var my = token;
-        say('Bạn muốn đi đâu? Cứ tả như nói chuyện nhé.' +
-            '<form class="mascot-ask"><input type="text" maxlength="300" aria-label="Câu hỏi cho nhân vật" ' +
-            'placeholder="Mình muốn…" required><button type="submit">Hỏi</button></form>' +
-            '<button type="button" class="mascot-spin">🎲 Hôm nay ăn gì?</button>');
-        clearTimeout(timer);   // đang gõ thì không tự tắt
-        var form = text.querySelector('.mascot-ask'), input = form.querySelector('input');
-        form.onsubmit = function (e) { e.preventDefault(); ask(input.value.trim(), my); };
-        text.querySelector('.mascot-spin').onclick = function () { spin(my); };
-        input.focus();
-    }
-
-    async function ask(q, my) {
-        if (!q || !hooks.ask) return;
-        say('Để mình nghĩ chút… 🤔');
-        clearTimeout(timer);
-        var res = await hooks.ask(q);
-        if (my !== token) return;
-        var list = (res && res.results) || [];
-        if (!list.length) {
-            say(esc((res && res.error) || 'Mình chưa tìm được chỗ nào hợp. Bạn thử tả khác đi?'));
-            return;
-        }
-        if (!await pointAt(list[0], my)) return;
-        var html = 'Hợp với “' + esc(q) + '” nhất là:<ol class="mascot-list">' + list.map(function (r) {
-            return '<li><button type="button" class="mascot-open">' + esc(r.name) + '</button>' +
-                (r.reason ? ' — ' + esc(lowerFirst(r.reason)) : '') + '</li>';
-        }).join('') + '</ol>';
-        say(html, list.map(function (r) { return r.open; }));
-        clearTimeout(timer);
-        timer = setTimeout(home, 30000);   // danh sách dài hơn: cho đọc lâu hơn
-    }
-
-    async function spin(my) {
-        var list = hooks.spin ? await hooks.spin() : [];
-        if (my !== token) return;
-        if (!list.length) { say('Quanh đây chưa có quán ăn nào đang mở để mình chọn 😅'); return; }
-        var pick = list[Math.floor(Math.random() * list.length)];
-        if (!reduce.matches) {
-            // Quay: tên quán đổi liên tục, chậm dần rồi dừng
-            root.classList.add('waving');
-            for (var d = 60; d < 320; d *= 1.18) {
-                say('🎲 ' + esc(list[Math.floor(Math.random() * list.length)].name));
-                await new Promise(function (r) { setTimeout(r, d); });
-                if (my !== token) return;
-            }
-            root.classList.remove('waving');
-        }
-        if (!await pointAt(pick, my)) return;
-        say('Chốt! Hôm nay ăn ở <button type="button" class="mascot-open">' + esc(pick.name) + '</button> nhé 😋', [pick.open]);
-    }
-
     function init(container, h) {
         layout = container;
         hooks = h || {};
@@ -263,7 +206,8 @@
         root.querySelector('.mascot-close').addEventListener('click', home);
         var figBtn = root.querySelector('.mascot-talk');
         figBtn.addEventListener('click', function () {
-            if (bubble.classList.contains('show') && text.querySelector('.mascot-ask')) home(); else menu();
+            home();
+            if (hooks.chat) hooks.chat();
         });
         // Nhân vật cử động liên tục nên phải có nút tắt (WCAG 2.2.2); ẩn đến khi đóng tab
         // Ẩn rồi thì để lại nút nhỏ (không cử động) ở góc để gọi nhân vật về

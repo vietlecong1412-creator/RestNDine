@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../models/category_model.dart';
 import '../models/place_detail.dart';
 import '../models/place_comparison.dart';
@@ -111,31 +113,25 @@ class PlaceService {
     }
   }
 
-  /// Hỏi bằng câu tự nhiên (GET /api/places/ask, dịch vụ AI xếp theo nghĩa): id và lý do của tối đa 3 nơi.
+  /// Một lượt chat với trợ lý AI (POST /api/assistant/chat, Controllers/AssistantController.cs).
+  /// [messages]: cả hội thoại {role: user|assistant, text}; [seen]: id các quán đã được gợi ý (ưu tiên quán khác).
+  /// Trả nguyên JSON: reply, places [{id, name, km, tag, reason}], quickReplies, remembered.
   /// Ném [ApiException] kèm lời báo của server (vd. trợ lý AI chưa bật).
-  /// [message]: câu server nói khi không có nơi nào hợp (chưa rõ câu hỏi, hoặc lọc giá / khoảng cách hết).
-  Future<({List<(int, String?)> hits, String? message})> ask(
-    String question, {
+  Future<Map<String, dynamic>> assistantChat(
+    List<Map<String, String>> messages, {
     double? lat,
     double? lng,
     bool center = false,
+    List<int> seen = const [],
   }) async {
     try {
-      final response = await _api.dio.get(
-        '/api/places/ask',
-        queryParameters: {
-          'q': question,
-          if (lat != null && lng != null) ...{'lat': lat, 'lng': lng},
-          if (center) 'center': true,
-        },
+      final response = await _api.dio.post(
+        '/api/assistant/chat',
+        data: {'messages': messages, 'lat': lat, 'lng': lng, 'center': center, 'seen': seen},
+        // Qwen hiểu câu + viết lời tư vấn: thường 5–10 giây, lần đầu sau khi bật lâu hơn
+        options: Options(receiveTimeout: const Duration(seconds: 60)),
       );
-      return (
-        hits: [
-          for (final e in (response.data['results'] as List? ?? const []))
-            if (e is Map && e['id'] is int) (e['id'] as int, e['reason'] as String?),
-        ],
-        message: response.data['message'] as String?,
-      );
+      return response.data as Map<String, dynamic>;
     } catch (e) {
       throw ApiException.from(e, fallback: 'Mình chưa trả lời được, bạn thử lại sau nhé.');
     }

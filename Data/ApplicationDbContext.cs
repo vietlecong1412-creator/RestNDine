@@ -36,6 +36,8 @@ namespace DACS.Data
         // ── Dữ liệu Google Maps / lưu địa điểm ──
         public DbSet<PlaceAttribute> PlaceAttributes { get; set; }
         public DbSet<SavedPlace> SavedPlaces { get; set; }
+        public DbSet<UserPreference> UserPreferences { get; set; }
+        public DbSet<AssistantEvent> AssistantEvents { get; set; }
 
         /// <summary>Khoá Data Protection (cookie đăng nhập, link chia sẻ danh sách): lưu trong CSDL để không mất khi Render khởi động lại container.</summary>
         public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; }
@@ -102,6 +104,16 @@ namespace DACS.Data
                 .OnDelete(DeleteBehavior.Cascade);
             builder.Entity<SavedPlace>()
                 .HasIndex(s => new { s.UserId, s.CreatedAt });
+
+            // ── Trợ lý chat: sở thích + lịch sử gợi ý/đã xem, xoá user hoặc nơi thì xoá theo ──
+            builder.Entity<UserPreference>()
+                .HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<UserPreference>().HasIndex(p => p.UserId);
+            builder.Entity<AssistantEvent>()
+                .HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssistantEvent>()
+                .HasOne(e => e.Place).WithMany().HasForeignKey(e => e.PlaceId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssistantEvent>().HasIndex(e => new { e.UserId, e.At });
 
             // Cột *Json: PostgreSQL dùng jsonb; SQL Server để mặc định nvarchar(max).
             if (Database.IsNpgsql())

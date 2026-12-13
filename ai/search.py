@@ -193,6 +193,12 @@ class Searcher:
         terms = lex_all.query_terms(query, marks)
         for lex in (lex_all.score(terms), lex_head.score(terms)):
             score += np.where(lex > 0, _rrf(lex), 0)
+        # Nơi chứa đúng cụm của câu hỏi ("bún bò") đứng trên nơi chỉ có từng chữ ("bún riêu", "bò lá lốt"):
+        # thêm một bảng xếp hạng chỉ theo cụm, trọng số 2
+        pairs = {t for t in terms if "_" in t and t in lex_all.df}
+        if pairs:
+            pair = lex_all.score(pairs) + lex_head.score(pairs)
+            score += 2 * np.where(pair > 0, _rrf(pair), 0)
         score *= self.prior
         # Nơi "khớp" = chứa ít nhất một từ có nghĩa của câu hỏi (không phải từ quán nào cũng có như "ngon", "quán").
         # Không nơi nào khớp thì web nói thật là chưa rõ, thay vì đưa 3 nơi chỉ "gần nghĩa" theo vector.

@@ -13,15 +13,13 @@ import '../../models/place_model.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/place_provider.dart';
 import '../../providers/route_provider.dart';
-import '../../services/api_exception.dart';
-import '../../services/place_service.dart';
 import '../../services/route_service.dart' show TravelMode;
-import '../../utils/formatters.dart' show distanceMeters;
 import '../../widgets/location_widgets.dart';
 import '../../widgets/place_image.dart';
 import '../home/widgets/place_card.dart';
 import '../home/widgets/search_filter_bar.dart';
 import '../shell/main_shell.dart';
+import 'assistant_sheet.dart';
 import 'directions.dart';
 import 'mascot.dart';
 import 'my_location.dart';
@@ -38,6 +36,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  bool _showFilters = false;
   static const _defaultCenter = LatLng(10.7769, 106.7009); // TP. Hồ Chí Minh
 
   /// Phóng tới nhóm không quá mức này (ở zoom 17 trở lên ghim không còn bị gom theo lưới).
@@ -169,37 +168,21 @@ class _MapScreenState extends State<MapScreen> {
     _mascot.currentState?.suggest(pool.take(5).toList());
   }
 
-  /// Chạm vào nhân vật rồi hỏi: tối đa 3 nơi (có toạ độ) kèm lý do từ GET /api/places/ask.
-  Future<({List<(PlaceModel, String?)> results, String? error})> _askMascot(String q) async {
-    final prov = context.read<PlaceProvider>();
-    // Chưa có vị trí thì tìm quanh tâm bản đồ (center: máy chủ không ghi "cách bạn x km")
-    final pos = _location.position;
-    final at = pos ?? (_mapReady ? _map.camera.center : null);
-    try {
-      final r = await PlaceService().ask(q, lat: at?.latitude, lng: at?.longitude, center: pos == null && at != null);
-      return (
-        results: [
-          for (final (id, reason) in r.hits)
-            if (prov.byId(id) case final p? when p.hasValidLocation) (p, reason),
-        ],
-        error: r.message,
-      );
-    } on ApiException catch (e) {
-      return (results: const <(PlaceModel, String?)>[], error: e.message);
-    }
-  }
-
-  /// "Hôm nay ăn gì?": nhà hàng đang mở trong 3 km quanh bạn (chưa biết vị trí thì quanh tâm bản đồ).
-  List<PlaceModel> _spinPool() {
-    final c = _location.position ?? _map.camera.center;
-    return [
-      for (final p in context.read<PlaceProvider>().places)
-        if (p.type == PlaceType.restaurant &&
-            p.openNow == true &&
-            p.hasValidLocation &&
-            distanceMeters(c.latitude, c.longitude, p.latitude, p.longitude) <= 3000)
-          p,
-    ];
+  /// Chạm vào nhân vật: khung chat trợ lý AI. Chưa có vị trí thì tìm quanh tâm bản đồ (center: máy chủ nói
+  /// "quanh chỗ bạn đang xem"); chạm quán được gợi ý thì mở thẻ quán đó trên bản đồ.
+  void _openChat() {
+    showAssistantSheet(
+      context,
+      where: () {
+        final pos = _location.position;
+        final at = pos ?? (_mapReady ? _map.camera.center : null);
+        return at == null ? null : (lat: at.latitude, lng: at.longitude, center: pos == null);
+      },
+      onOpen: (id) {
+        final prov = context.read<PlaceProvider>();
+        if (prov.byId(id) case final p? when p.hasValidLocation) _select(prov, p);
+      },
+    );
   }
 
   /// Đưa ghim [p] ra giữa phần bản đồ không bị khung tìm kiếm che, đủ gần để ghim đứng riêng.
@@ -399,9 +382,33 @@ class _MapScreenState extends State<MapScreen> {
                             child: PlaceSearchField(floating: true),
                           ),
                           const SizedBox(height: 10),
-                          const CategoryChips(floating: true),
-                          const SizedBox(height: 8),
-                          const PlaceFilterBar(floating: true),
+                          // Cách tìm chính là trợ lý AI; bộ lọc thủ công thu gọn sau nút "Lọc thủ công"
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                ActionChip(
+                                  avatar: const Text('🤖'),
+                                  label: const Text('Hỏi trợ lý AI'),
+                                  onPressed: _openChat,
+                                ),
+                                FilterChip(
+                                  avatar: const Text('⚙️'),
+                                  showCheckmark: false,
+                                  label: const Text('Lọc thủ công'),
+                                  selected: _showFilters,
+                                  onSelected: (v) => setState(() => _showFilters = v),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_showFilters) ...[
+                            const SizedBox(height: 8),
+                            const CategoryChips(floating: true),
+                            const SizedBox(height: 8),
+                            const PlaceFilterBar(floating: true),
+                          ],
                           if (_showAreaButton || prov.hasArea)
                             Padding(
                               padding: const EdgeInsets.only(top: 10),
@@ -465,8 +472,7 @@ class _MapScreenState extends State<MapScreen> {
                     reveal: _revealPin,
                     onTarget: (p) => setState(() => _mascotPlace = p),
                     onOpen: (p) => _select(prov, p),
-                    ask: _askMascot,
-                    spinPool: _spinPool,
+                    onChat: _openChat,
                   ),
                 ),
               ),
