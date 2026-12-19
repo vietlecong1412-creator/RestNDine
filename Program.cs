@@ -16,6 +16,9 @@ Console.OutputEncoding = Encoding.UTF8;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Chạy Production trên laptop (ai/demo.ps1): khoá bí mật vẫn ở User Secrets như khi phát triển; trên máy khác không có thì bỏ qua
+if (!builder.Environment.IsDevelopment()) builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+
 // Database:Provider = "SqlServer" → CSDL test trên máy (ConnectionStrings:LocalSqlServer, đặt trong appsettings.Development.json);
 // mặc định "Postgres" → Supabase (ConnectionStrings:DefaultConnection, trong User Secrets / biến môi trường).
 var dbProvider = builder.Configuration["Database:Provider"] ?? "Postgres";
