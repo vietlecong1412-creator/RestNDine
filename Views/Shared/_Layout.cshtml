@@ -57,9 +57,14 @@
                 @* Left nav *@
                 <ul class="navbar-nav mx-auto mb-2 mb-lg-0" style="gap:.5rem;">
                     <li class="nav-item">
-                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() != "Room" ? "active" : "")"
                            asp-area="" asp-controller="Home" asp-action="Index">
                             🗺 Bản đồ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Room" ? "active" : "")" href="/nhom">
+                            👥 Chọn quán cùng nhóm
                         </a>
                     </li>
                     @if (User.IsInRole("Admin"))

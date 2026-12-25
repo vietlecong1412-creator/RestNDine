@@ -34,6 +34,8 @@ namespace DACS.Models
         public int BusinessStatus { get; set; }
         public string? PriceText { get; set; }
         public int? PriceLevel { get; set; }
+        /// <summary>Giá thấp nhất (đồng), để so với "dưới 150k"; null nếu chỉ biết giá trần hoặc chưa rõ.</summary>
+        public int? PriceMin { get; set; }
 
         // Tính theo từng request
         public bool? OpenNow { get; set; }

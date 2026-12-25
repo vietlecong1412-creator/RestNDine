@@ -78,6 +78,13 @@ class ProfileScreen extends StatelessWidget {
             title: 'Ứng dụng',
             children: [
               _MenuTile(
+                icon: Icons.groups_outlined,
+                title: 'Chọn quán cùng nhóm',
+                subtitle: 'Tạo phòng, gửi link cho bạn bè rồi bỏ phiếu',
+                trailing: Icons.open_in_new_rounded,
+                onTap: () => Launcher.website(context, '${AppConfig.baseUrl}/nhom'),
+              ),
+              _MenuTile(
                 icon: Icons.info_outline_rounded,
                 title: 'Về RestNDine',
                 subtitle: 'Phiên bản 1.0.0',

@@ -85,6 +85,10 @@ namespace DACS.Helpers
             return basis < 100_000 ? 1 : basis < 300_000 ? 2 : basis < 500_000 ? 3 : 4;
         }
 
+        /// <summary>Chất lượng 0–1 từ điểm sao, kéo nơi ít lượt đánh giá về 4★ (trung bình Bayes, 20 lượt giả định).</summary>
+        public static double Quality(double? rating, int reviews) =>
+            Math.Clamp((((rating ?? 0) * reviews + 4.0 * 20) / (reviews + 20) - 3) / 2, 0, 1);
+
         /// <summary>Khoảng cách km theo công thức haversine.</summary>
         public static double DistanceKm(double lat1, double lng1, double lat2, double lng2)
         {

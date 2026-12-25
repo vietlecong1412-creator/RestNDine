@@ -62,6 +62,11 @@ def analyzer():
 @app.on_event("startup")
 async def warm():
     await asyncio.to_thread(analyzer)
+    # Nạp sẵn chỉ mục tìm kiếm: không thì câu tìm đầu tiên sau khi bật chờ hơn 10 giây
+    try:
+        await asyncio.to_thread(searcher)
+    except OSError:
+        pass  # chưa dựng chỉ mục hoặc máy đang thiếu bộ nhớ: câu tìm đầu tiên sẽ nạp lại
     # Nạp sẵn Qwen lên GPU (yêu cầu không có prompt chỉ nạp mô hình): bình luận đầu tiên sau khi bật
     # không phải chờ vài phút nạp từ ổ đĩa. Ollama chưa chạy thì bỏ qua.
     try:

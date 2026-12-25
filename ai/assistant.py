@@ -17,6 +17,8 @@ TRANSPORTS = ["walk", "bike", "motorbike", "car"]
 TYPES = ["restaurant", "cafe", "hotel", "bar", "entertainment", "shopping"]
 
 PLAY = re.compile(r"\b(choi|giai tri|karaoke|hat|bida|bi ?-?a|billiards?|bowling|phim|game|cong vien|bao tang|kich|tre em)\b")
+DRINKING = re.compile(r"\b(di|quan) nhau\b")   # đã bỏ dấu: "nhau" đứng riêng có thể là "cùng nhau"
+WHAT_TO_EAT, WHAT_TO_DRINK = re.compile(r"\ban (mon )?gi\b"), re.compile(r"\buong (mon )?gi\b")
 
 INTENT_SCHEMA = {
     "type": "object",
@@ -48,10 +50,11 @@ UNDERSTAND_SYSTEM = """Bạn là bộ phân tích yêu cầu cho trợ lý tư v
 
 REPLY_SYSTEM = """Bạn là trợ lý tư vấn quán thân thiện của RestNDine, nói tiếng Việt tự nhiên, xưng "mình", gọi "bạn".
 Viết 2-4 câu ngắn giới thiệu các nơi trong danh sách: vì sao hợp với yêu cầu, dựa ĐÚNG vào thông tin được cho
-(khoảng cách, điểm, điểm cộng khách khen, giá). Nơi ghi "quán quen" là nơi bạn ấy từng lưu / chấm / xem: nói kiểu
-"chỗ quen của bạn"; nơi ghi "bạn chưa đến" thì mời thử (KHÔNG nói là quán mới mở). Không bịa món, giá, địa chỉ. Không dùng markdown, không liệt kê gạch đầu dòng.
+(khoảng cách, điểm, điểm cộng khách khen, giá). Nơi người dùng chưa đến thì mời thử (KHÔNG nói là quán mới mở). Không bịa món, giá, địa chỉ. Không dùng markdown, không liệt kê gạch đầu dòng.
 Không chào lại (đang giữa cuộc trò chuyện), không đoán chỗ ở của người dùng ("gần nhà", "gần công ty").
-Số thập phân viết dấu phẩy (3,1 km). Có thể kết bằng một câu hỏi ngắn gợi ý bạn ấy nói thêm (vd. muốn yên tĩnh hơn hay rẻ hơn)."""
+Số thập phân viết dấu phẩy (3,1 km). Có thể kết bằng một câu hỏi ngắn gợi ý bạn nói thêm (vd. muốn yên tĩnh hơn hay rẻ hơn)."""
+# Chỉ thêm khi có quán quen: để sẵn trong lời dặn thì Qwen chép theo, gọi cả quán chưa đến là "chỗ quen của bạn"
+REPLY_FAMILIAR = '\nNơi ghi "quán quen" là nơi bạn từng lưu / chấm / xem: nói kiểu "chỗ quen của bạn". Nơi khác thì không gọi là quen.'
 
 
 def _chat(messages, fmt=None, temperature=0.2, num_predict=300, timeout=60):
@@ -95,6 +98,15 @@ def understand(messages, profile=None):
     if out.get("mode") not in ("mix", "new", "familiar"):
         out["mode"] = "mix"
     out["query"] = str(out.get("query") or "").strip()[:200]
+    # Câu ngắn như "Trưa nay ăn gì?", "Đi nhậu với bạn" đôi khi bị Qwen trả rỗng làm trợ lý hỏi lại điều vừa được nói
+    if not out["query"] and not out["types"]:
+        if DRINKING.search(said):
+            out["query"] = "quán nhậu"
+        elif WHAT_TO_EAT.search(said):
+            out["types"] = ["restaurant"]
+        elif WHAT_TO_DRINK.search(said):
+            out["types"] = ["cafe"]
+        out["chitchat"] = bool(out.get("chitchat")) and not out["query"] and not out["types"]
     return out
 
 
@@ -117,7 +129,7 @@ def reply(messages, picks, note="", radius=None):
     Trả "" nếu 2 lần viết đều sai (web dùng câu ghép sẵn)."""
     lines = []
     for p in picks:
-        bits = ["quán quen của bạn ấy" if p.get("tag") == "quen" else "bạn ấy chưa đến",
+        bits = ["quán quen của bạn" if p.get("tag") == "quen" else "bạn chưa đến",
                 f"cách {_km(p['km'])} km" if p.get("km") is not None else None,
                 f"{p['rating']}★ ({p['reviews']} lượt)" if p.get("rating") else None,
                 f"giá {p['price']}" if p.get("price") else None,
@@ -125,8 +137,9 @@ def reply(messages, picks, note="", radius=None):
         lines.append(f"- {p['name']} | " + " | ".join(b for b in bits if b))
     user = (f"Hội thoại:\n{_transcript(messages)}\n\nCác nơi đã chọn (chỉ dùng đúng số liệu này):\n" + "\n".join(lines)
             + (f"\n\nLưu ý: {note}" if note else ""))
+    system = REPLY_SYSTEM + (REPLY_FAMILIAR if any(p.get("tag") == "quen" for p in picks) else "")
     for temperature in (0.4, 0.1):
-        text = " ".join(_chat([{"role": "system", "content": REPLY_SYSTEM}, {"role": "user", "content": user}],
+        text = " ".join(_chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
                               temperature=temperature, num_predict=260).replace("**", "").split())
         if not reply_errors(text, picks, radius):
             return text
@@ -149,11 +162,14 @@ def selfcheck():
     d = u("xin chào")
     e = u("ăn lẩu", prefs=["Thường đi xe máy"])
     f = u("muốn thử quán mới, đi ô tô, ăn nướng")
+    g = u("Đi nhậu với bạn, xe máy")
+    h = u("Trưa nay ăn gì?", "Bạn đi bằng gì?", "đi bộ")
     checks = [a["transport"] == "walk", "phở" in a["query"],
               b["transport"] == "motorbike", "cafe" in b["types"] or "cà phê" in b["query"],
               c["max_price"] == 100000, any("chay" in r.lower() for r in c["remember"]),
-              d["chitchat"], e["transport"] == "motorbike", f["mode"] == "new" and f["transport"] == "car"]
-    for x in (a, b, c, d, e, f):
+              d["chitchat"], e["transport"] == "motorbike", f["mode"] == "new" and f["transport"] == "car",
+              "nhậu" in g["query"] or "bar" in g["types"], h["transport"] == "walk" and "restaurant" in h["types"] and not h["chitchat"]]
+    for x in (a, b, c, d, e, f, g, h):
         print(x)
     print("OK" if all(checks) else f"Sai: {[i for i, ok in enumerate(checks) if not ok]}")
     return all(checks)

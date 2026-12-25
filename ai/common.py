@@ -10,7 +10,8 @@ DATA_DIR = ROOT / "data"
 MODEL_DIR = Path(os.environ["AI_MODEL_DIR"]) if os.environ.get("AI_MODEL_DIR") else ROOT / "models" / "review-cls"
 
 BASE_MODEL = "AITeamVN/Vietnamese_Embedding_v2"
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+# 127.0.0.1 chứ không phải localhost: Windows thử IPv6 trước, mỗi lần gọi chậm thêm 2 giây
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 LLM_MODEL = os.environ.get("AI_LLM_MODEL", "qwen3.5:4b")
 
 # Chuỗi kết nối: đặt AI_MSSQL để trỏ CSDL khác; mặc định SQL Server Express trên máy, đăng nhập Windows

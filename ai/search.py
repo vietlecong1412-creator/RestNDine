@@ -7,6 +7,7 @@ cùng cách, xếp hạng theo cosine. Lý do gợi ý là điểm cộng AI c�
   .venv\\Scripts\\python search.py build        # dựng lại data/search_index.npz (~5 phút GPU: thêm cuda; ~2 giờ CPU)
   .venv\\Scripts\\python search.py "lẩu yên tĩnh"
 """
+import collections
 import json
 import os
 import re
@@ -102,22 +103,25 @@ def _places():
         cn.close()
 
 
-def _mentions(phrase):
-    """{id nơi: số bình luận không chê có nhắc cụm này}, từ 2 bình luận trở lên. So nhị phân: ~0,4 s, so theo collation ~5 s."""
+@lru_cache(maxsize=1)
+def _comments():
+    """[(id nơi, bình luận không chê viết thường)] giữ trong bộ nhớ (~140 MB): quét bằng SQL mất 7 s mỗi câu hỏi khi máy thiếu RAM.
+    shortcut: bình luận mới chỉ được tính sau khi dựng lại chỉ mục hoặc bật lại dịch vụ, đủ dùng vì chỉ đếm số khách nhắc món."""
+    cn = connect()
     try:
-        cn = connect()
-    except pyodbc.Error:
-        return {}  # mất CSDL thì vẫn tìm được bằng chỉ mục
-    try:
-        col = "Content COLLATE Latin1_General_100_BIN2 LIKE ?"
-        rows = cn.cursor().execute(
-            f"SELECT PlaceId, COUNT(*) FROM PlaceComments WHERE ({col} OR {col}) AND ISNULL(Sentiment, 0) >= 0 "
-            "GROUP BY PlaceId HAVING COUNT(*) >= 2", f"%{phrase}%", f"%{phrase[0].upper() + phrase[1:]}%").fetchall()
-        return {int(p): int(n) for p, n in rows}
-    except pyodbc.Error:
-        return {}
+        rows = cn.cursor().execute("SELECT PlaceId, Content FROM PlaceComments WHERE ISNULL(Sentiment, 0) >= 0 AND Content <> N''")
+        return [(int(p), unicodedata.normalize("NFC", t).lower()) for p, t in rows]
     finally:
         cn.close()
+
+
+def _mentions(phrase):
+    """{id nơi: số bình luận không chê có nhắc cụm này}, từ 2 bình luận trở lên (~0,1 s)."""
+    try:
+        n = collections.Counter(p for p, t in _comments() if phrase in t)
+    except pyodbc.Error:
+        return {}  # mất CSDL thì vẫn tìm được bằng chỉ mục
+    return {p: c for p, c in n.items() if c >= 2}
 
 
 def _pros(ai_json):
@@ -201,6 +205,8 @@ class Searcher:
     """Nạp chỉ mục một lần; mỗi câu hỏi chỉ mã hoá một câu (~0,1 s trên CPU)."""
 
     def __init__(self, encoder):
+        _comments.cache_clear()
+        _mentions("")  # nạp bình luận ngay lúc khởi động thay vì ở câu hỏi đầu tiên
         z = np.load(INDEX)
         self.enc = encoder
         self.ids, self.vecs, self.texts = z["ids"], z["vecs"].astype(np.float32), z["names"]
@@ -241,6 +247,10 @@ class Searcher:
         return (" ".join(syl), False) if 2 <= len(syl) <= 3 else (None, False)
 
     def search(self, query, allowed=None, k=20):
+        # "món chay" / "ăn chay" bị ghép thành tên món, chỉ khớp nơi ghi nguyên cụm đó và sót hơn nửa số quán chay
+        query = re.sub(r"\b(món|mon|ăn|an) chay\b", "đồ chay", unicodedata.normalize("NFC", query), flags=re.I)
+        # Gõ không dấu: "com chay" trùng "cơm cháy", mà người hỏi thường muốn ăn chay
+        query = re.sub(r"\bdo chay\b", "đồ chay", re.sub(r"\bcom chay\b", "cơm chay", query, flags=re.I), flags=re.I)
         q = self.enc([query])[0]
         # Gộp các bảng xếp hạng (reciprocal rank fusion): không phải cân thang điểm giữa các cách
         score = _rrf(self.vecs @ q)
@@ -266,13 +276,14 @@ class Searcher:
         informative = {t for t in terms if lex_all.idf.get(t, 0) >= MIN_IDF}
         matched = (lex_all.score(informative) > 0) | (lex_head.score(informative) > 0)
         matched = said > 0 if unknown and found else matched | (said > 0)
+        best = float(score[matched].max()) if matched.any() else 1.0  # trên mọi nơi, không chỉ [allowed]
         order = np.argsort(-score)
         out = []
         for i in order:
             pid = int(self.ids[i])
             if allowed is not None and pid not in allowed:
                 continue
-            out.append({"id": pid, "score": round(float(score[i]), 4), "matched": bool(matched[i]),
+            out.append({"id": pid, "score": round(float(score[i]), 4), "fit": round(float(score[i]) / best, 3), "matched": bool(matched[i]),
                         "reason": f"{found[pid]} khách nhắc tới “{phrase}” trong bình luận" if unknown and pid in found
                         else self._reason(pid, q, terms, marks)})
             if len(out) == k:
@@ -302,6 +313,8 @@ def selfcheck():
     bad += [q for q in VAGUE if any(r["matched"] for r in s.search(q, k=40))]
     bad += [q for q in ["đà điểu", "quán đà điểu"]  # không được khớp Đà Lạt / Đà Nẵng
             if any(r["matched"] and "đà điểu" not in (r["reason"] or "") for r in s.search(q))]
+    bad += [q for q in ["món chay", "ăn chay"] if sum(r["matched"] for r in s.search(q, k=100)) < 45]
+    bad += [q for q in ["com chay"] if "chay" not in str(s.texts[list(s.ids).index(s.search(q, k=1)[0]["id"])]).lower().split(". ")[0]]
     bad += [q for q in ["đà điểu", "ăn cua", "thịt dê"] if not s.specific(q)]
     bad += [q for q in ["quán ăn ngon", "ăn gì bây giờ"] if s.specific(q)]
     bad += [q for q in ["phở bò ngon"] if "phở" not in str(s.texts[list(s.ids).index(s.search(q, k=1)[0]["id"])]).lower()]

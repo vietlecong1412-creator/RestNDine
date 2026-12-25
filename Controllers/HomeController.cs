@@ -22,5 +22,13 @@ namespace DACS.Controllers
             };
             return View(model);
         }
+
+        /// <summary>Phòng chọn quán cho cả nhóm: /nhom tạo phòng, /nhom/ABC234 vào phòng (dữ liệu qua api/rooms).</summary>
+        [Route("nhom/{code?}")]
+        public IActionResult Room(string? code)
+        {
+            ViewBag.Code = code?.ToUpperInvariant();
+            return View();
+        }
     }
 }

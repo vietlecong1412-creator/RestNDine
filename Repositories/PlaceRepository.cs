@@ -162,6 +162,7 @@ namespace DACS.Repositories
                 p.BusinessStatus = (int)r.BusinessStatus;
                 p.PriceText = PlaceMath.PriceText(r.PriceMin, r.PriceMax, r.PriceUnit, p.PriceRange);
                 p.PriceLevel = PlaceMath.PriceLevel(r.PriceMin, r.PriceMax);
+                p.PriceMin = r.PriceMin;
                 p.HoursJson = r.HoursJson;
                 p.ThumbUrl = ImageProxy.Wrap(r.Thumb ?? p.ImageUrl);
                 p.ImageUrl = ImageProxy.Wrap(p.ImageUrl);

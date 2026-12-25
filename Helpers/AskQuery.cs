@@ -6,7 +6,8 @@ namespace DACS.Helpers
     public static class AskQuery
     {
         private static readonly Regex MaxPrice = new(
-            @"(?:duoi|toi da|khong qua|<=?|re hon)\s*(\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|tr|trieu|cu|d|dong|000)?\b",
+            @"(?:duoi|toi da|khong qua|<=?|re hon)\s*(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|tr|trieu|cu|d|dong|000)?\b"
+            + @"(?![.,]?\d|\s*(?:nguoi|ban|khach|em|dua|km|cay|phut|gio|tieng|tuoi|sao|met)\b)",   // "dưới 6 người", "dưới 5 km" không phải giá
             RegexOptions.Compiled);
 
         /// <summary>Giá tối đa (đồng); null nếu câu hỏi không nói.</summary>
@@ -14,7 +15,8 @@ namespace DACS.Helpers
         {
             var m = MaxPrice.Match(VnText.Fold(question));
             if (!m.Success) return null;
-            var n = double.Parse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+            var digits = Regex.Replace(m.Groups[1].Value, @"[.,](?=\d{3})", "");   // "1.500.000": dấu ngăn hàng nghìn
+            var n = double.Parse(digits.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
             var v = m.Groups[2].Value switch
             {
                 "k" or "nghin" or "ngan" => n * 1_000,

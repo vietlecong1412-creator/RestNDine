@@ -172,6 +172,17 @@ builder.Services.AddScoped<OtpService>();
 builder.Services.AddScoped<BannerPaymentService>();
 builder.Services.AddScoped<PlaceReviewService>();
 builder.Services.AddScoped<PlaceQueryService>();
+// Phòng chọn quán cho cả nhóm
+builder.Services.AddSingleton<IRoomAi, RoomAi>();
+builder.Services.AddScoped<RoomService>();
+builder.Services.AddHostedService<RoomCleanup>();
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Tạo phòng không cần đăng nhập: mỗi địa chỉ mạng tối đa 20 phòng / phút (cả lớp có thể chung một địa chỉ)
+    o.AddPolicy("rooms", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "", _ => new() { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
@@ -274,6 +285,7 @@ app.UseCors("ClientApps");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 
@@ -301,4 +313,5 @@ app.MapControllerRoute(
 app.MapControllers();
 app.MapRazorPages();
 app.MapHub<DACS.Hubs.ChatHub>("/chatHub");
+app.MapHub<DACS.Hubs.RoomHub>("/roomHub");
 app.Run();

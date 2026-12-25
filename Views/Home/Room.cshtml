@@ -1,0 +1,101 @@
+@{
+    ViewData["Title"] = "Chọn quán cùng nhóm";
+    string code = ViewBag.Code ?? "";
+}
+<link rel="stylesheet" href="~/css/room.css" asp-append-version="true" />
+
+<main class="room" id="room" data-code="@code">
+    <p class="room-status" id="room-status" role="status" aria-live="polite"></p>
+
+    @* 1. Chưa có phòng: tạo mới hoặc vào bằng mã *@
+    <section id="room-start" hidden>
+        <h1>Chọn quán cùng nhóm</h1>
+        <p class="room-lead">Tạo phòng rồi gửi link cho bạn bè. Mỗi người tự nói muốn ăn gì, đi bằng gì, từ đâu;
+            hệ thống tìm quán hợp với cả nhóm để mọi người bỏ phiếu. Không ai phải tạo tài khoản.</p>
+        <div class="room-two">
+            <form class="room-card" id="form-create">
+                <h2>Tạo phòng mới</h2>
+                <label for="c-title">Tên buổi hẹn</label>
+                <input id="c-title" maxlength="80" placeholder="Ăn tối thứ Bảy" autocomplete="off" />
+                <label for="c-name">Tên của bạn</label>
+                <input id="c-name" maxlength="30" required autocomplete="given-name" />
+                <button class="room-btn" type="submit">Tạo phòng</button>
+            </form>
+            <form class="room-card" id="form-code">
+                <h2>Vào phòng có sẵn</h2>
+                <label for="g-code">Mã phòng</label>
+                <input id="g-code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+                <button class="room-btn room-btn-ghost" type="submit">Vào phòng</button>
+            </form>
+        </div>
+    </section>
+
+    @* 2. Mở link nhưng chưa vào phòng *@
+    <section id="room-join" hidden>
+        <h1 id="j-title"></h1>
+        <p class="room-lead" id="j-who"></p>
+        <form class="room-card room-narrow" id="form-join">
+            <label for="j-name">Tên của bạn</label>
+            <input id="j-name" maxlength="30" required autocomplete="given-name" />
+            <button class="room-btn" type="submit">Vào phòng</button>
+        </form>
+    </section>
+
+    @* 3. Trong phòng *@
+    <section id="room-main" hidden>
+        <header class="room-head">
+            <div>
+                <h1 id="r-title"></h1>
+                <p class="room-lead">Mã phòng <strong id="r-code"></strong>. Phòng tự xoá sau 24 giờ.</p>
+            </div>
+            <button type="button" class="room-btn room-btn-ghost" id="r-copy">Sao chép link mời</button>
+        </header>
+
+        <div class="room-grid">
+            <div>
+                <section class="room-card">
+                    <h2>Mọi người</h2>
+                    <ul class="room-people" id="r-people"></ul>
+                    <details class="room-qr" id="r-qr-box">
+                        <summary>Mời bằng mã QR</summary>
+                        <div id="r-qr"></div>
+                    </details>
+                </section>
+
+                <form class="room-card" id="form-need">
+                    <h2>Nhu cầu của bạn</h2>
+                    <label for="n-text">Bạn muốn ăn gì, không gian thế nào, tối đa bao nhiêu tiền?</label>
+                    <textarea id="n-text" rows="3" maxlength="300" placeholder="Ví dụ: phở hoặc bún, dưới 100k, mình không ăn cay"></textarea>
+                    <p class="room-hint">Để trống nếu bạn ăn gì cũng được.</p>
+                    <fieldset>
+                        <legend>Bạn đi bằng gì?</legend>
+                        <div class="room-seg">
+                            <label><input type="radio" name="n-tr" value="walk" required /><span>Đi bộ</span></label>
+                            <label><input type="radio" name="n-tr" value="bike" /><span>Xe đạp</span></label>
+                            <label><input type="radio" name="n-tr" value="motorbike" /><span>Xe máy</span></label>
+                            <label><input type="radio" name="n-tr" value="car" /><span>Ô tô</span></label>
+                        </div>
+                    </fieldset>
+                    <label for="n-from">Bạn xuất phát từ đâu?</label>
+                    <select id="n-from" required></select>
+                    <p class="room-hint">Vị trí được làm tròn khoảng 1 km. Người khác chỉ thấy quãng đường của bạn tới quán.</p>
+                    <button class="room-btn" type="submit" id="n-save">Gửi nhu cầu</button>
+                </form>
+            </div>
+
+            <section class="room-card" id="r-result" aria-labelledby="r-result-title">
+                <h2 id="r-result-title">Gợi ý cho cả nhóm</h2>
+                <p id="r-message"></p>
+                <ul class="room-notes" id="r-notes"></ul>
+                <div id="r-picks"></div>
+                <div class="room-actions" id="r-actions"></div>
+            </section>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" integrity="sha384-mU1xC5yC2LldSW74Rj1Ax8wPiLw/28V5eh51uKJMlBbRVsOtUYd4xyzNsgIAJARB" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="~/lib/qrcode-generator/qrcode.js"></script>
+    <script src="~/js/room.js" asp-append-version="true"></script>
+}

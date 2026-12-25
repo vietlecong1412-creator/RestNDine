@@ -118,7 +118,7 @@ namespace DACS.Controllers
                 .Select(c => new Cand(c, PlaceMath.DistanceKm(lat, lng, c.Latitude, c.Longitude)))
                 .Where(c => c.Km <= tr.Km)
                 .Where(c => types.Count == 0 || c.P.Categories.Any(k => types.Contains(k.Slug)))
-                .Where(c => maxPrice == null || c.P.PriceLevel == null || PriceFloor(c.P.PriceLevel.Value) <= maxPrice)
+                .Where(c => maxPrice == null || c.P.PriceMin == null || c.P.PriceMin < maxPrice)
                 .Where(c => !intent.Open_now || OpeningHours.GetStatus(c.P.HoursJson)?.IsOpen != false)
                 .ToDictionary(c => c.P.Id);
             var where = $"trong {tr.Km:0} km {(req.Center ? "quanh chỗ bạn đang xem trên bản đồ" : "quanh bạn")} ({tr.Label})";
@@ -264,9 +264,6 @@ namespace DACS.Controllers
 
         private record Cand(PlaceListItemDto P, double Km);
 
-        // Giá thấp nhất của mức giá 1–4 (PlaceMath.PriceLevel): "dưới 100k" loại nơi mức 2 trở lên
-        private static int PriceFloor(int level) => level switch { 1 => 0, 2 => 100_000, 3 => 300_000, _ => 500_000 };
-
         /// <summary>Gu của người dùng, suy từ nơi đã lưu, đã chấm sao, đã mở xem.</summary>
         private class Me
         {
@@ -311,8 +308,7 @@ namespace DACS.Controllers
         /// </summary>
         private static double Score(double relevance, Cand c, Me me, double radiusKm, bool seen)
         {
-            var bayes = ((c.P.Rating ?? 0) * c.P.ReviewCount + 4.0 * 20) / (c.P.ReviewCount + 20);   // ít lượt thì kéo về 4★
-            var quality = Math.Clamp((bayes - 3) / 2, 0, 1);
+            var quality = PlaceMath.Quality(c.P.Rating, c.P.ReviewCount);
             var typeAff = c.P.Categories.Count == 0 ? 0 : c.P.Categories.Max(k => me.TypeShare.GetValueOrDefault(k.Slug));
             var priceAff = me.PriceLevel is double pl && c.P.PriceLevel is int l ? 1 - Math.Abs(l - pl) / 3 : 0.5;
             var taste = me.TypeShare.Count == 0 ? 0.5 : 0.6 * typeAff + 0.4 * priceAff;   // chưa biết gu: trung tính

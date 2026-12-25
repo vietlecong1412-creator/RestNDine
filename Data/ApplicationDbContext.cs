@@ -39,6 +39,10 @@ namespace DACS.Data
         public DbSet<UserPreference> UserPreferences { get; set; }
         public DbSet<AssistantEvent> AssistantEvents { get; set; }
 
+        // ── Phòng chọn quán cho cả nhóm ──
+        public DbSet<GroupRoom> GroupRooms { get; set; }
+        public DbSet<GroupMember> GroupMembers { get; set; }
+
         /// <summary>Khoá Data Protection (cookie đăng nhập, link chia sẻ danh sách): lưu trong CSDL để không mất khi Render khởi động lại container.</summary>
         public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; }
 
@@ -114,6 +118,15 @@ namespace DACS.Data
             builder.Entity<AssistantEvent>()
                 .HasOne(e => e.Place).WithMany().HasForeignKey(e => e.PlaceId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<AssistantEvent>().HasIndex(e => new { e.UserId, e.At });
+
+            // ── Phòng nhóm: mã phòng không trùng, tên không trùng trong một phòng, xoá phòng là xoá hết thành viên ──
+            builder.Entity<GroupRoom>().HasIndex(r => r.Code).IsUnique();
+            builder.Entity<GroupRoom>().HasIndex(r => r.ExpiresAt);
+            builder.Entity<GroupRoom>().Property(r => r.Round).IsConcurrencyToken();
+            builder.Entity<GroupRoom>().Property(r => r.Status).IsConcurrencyToken();   // đang tìm lại mà phòng được chốt thì không mở lại
+            builder.Entity<GroupMember>()
+                .HasOne(m => m.Room).WithMany(r => r.Members).HasForeignKey(m => m.RoomId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<GroupMember>().HasIndex(m => new { m.RoomId, m.Name }).IsUnique();
 
             // Cột *Json: PostgreSQL dùng jsonb; SQL Server để mặc định nvarchar(max).
             if (Database.IsNpgsql())
