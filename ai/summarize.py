@@ -177,8 +177,8 @@ def trend_errors(out, facts, name, polarity_fn=None):
 
 # Âm tiết "hiếm": xuất hiện trong dưới 2,5% số bình luận (ai/data/syllable_df.json, do build_vocab.py tạo)
 RARE_PCT = 2.5
-# Lỗi "nhẹ": từ hiếm không có trong câu trích. Nhiều khi chỉ là diễn đạt lại ("xinh xắn", "vượt trội") nên chỉ bắt viết
-# lại một lần; lần hai nếu chỉ còn lỗi nhẹ thì vẫn nhận bản của Qwen thay vì rơi về bản ghép câu
+# Lỗi "nhẹ": từ hiếm không có trong câu trích. Nhiều khi chỉ là diễn đạt lại ("xinh xắn", "vượt trội") nên không bắt
+# viết lại: bản chỉ có lỗi nhẹ được nhận ngay (cả trong repair)
 SOFT = "[nhẹ] "
 _df_cache = {}
 # Từ ngữ của người viết tóm tắt (ít gặp trong bài của khách nhưng không phải chi tiết về địa điểm)
@@ -564,7 +564,7 @@ def summarize(name, kind, facts, polarity_fn=None):
         except (json.JSONDecodeError, KeyError):
             continue
         errs = validate(out, facts, by_id, polarity_fn, name)
-        if not errs or (attempt == 1 and all(e.startswith(SOFT) for e in errs)):
+        if all(e.startswith(SOFT) for e in errs):  # chỉ còn lỗi nhẹ (diễn đạt lại) thì nhận luôn, kể cả lần đầu
             return out, "llm" if attempt == 0 else "llm-retry"
         print(f"    [{name[:30]}] lần {attempt + 1} chưa đạt: " + " | ".join(errs), file=sys.stderr, flush=True)
         messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},

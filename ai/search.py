@@ -8,6 +8,7 @@ cùng cách, xếp hạng theo cosine. Lý do gợi ý là điểm cộng AI c�
   .venv\\Scripts\\python search.py "lẩu yên tĩnh"
 """
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -32,6 +33,11 @@ STOP = set("co cho o la va voi cua cac mot nhung duoc khong rat toi minh ban nao
            " xin chao giup hom nay the nao gi vay oi biet on hello hi ai bao nhieu can tim kiem thoi tiet bang may"
            " khoe bay gio quan an".split())  # "bạn khỏe không", "tìm quán", "ăn gì bây giờ": cụm "quán nhậu", "ăn vặt" vẫn giữ
 
+# Tên món bỏ dấu thì trùng từ đệm (dê/để, cua/của, cháo/chào): câu có dấu vẫn giữ
+FOOD = set("dê cua cháo chao giò nhúng gân lá tỏi".split())
+
+MEALTIME = {"sáng", "trưa", "tối"}
+
 # Cách viết khác nhau của cùng một thứ (người hỏi "bi-a", dữ liệu ghi "Bida" / "Billiards")
 SYNONYMS = {"bi_a": {"bida", "billiards"}, "bida": {"bi_a", "billiards"}, "billiards": {"bida", "bi_a"}}
 
@@ -48,7 +54,8 @@ def _terms(text, marks=False):
         syl = re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", str(text).lower()))
     else:
         syl = re.findall(r"[a-z]+", fold(text))
-    stop = [_bare(w) in STOP for w in syl]
+    # "đà" đứng một mình không có nghĩa, chỉ tính trong cụm: "đà điểu" không khớp "Đà Lạt", "đà lạt" vẫn khớp
+    stop = [w == "đà" or (_bare(w) in STOP and not (marks and w in FOOD)) for w in syl]
     return ([w for w, st in zip(syl, stop) if not st and len(w) > 1]
             + [a + "_" + b for a, b, sa, sb in zip(syl, syl[1:], stop, stop[1:]) if not (sa and sb)])  # "có ổ" ≠ "cỗ ở"
 
@@ -114,10 +121,12 @@ def build(device="cpu"):
         for p in pros:
             pro_owner.append(pid)
             pro_texts.append(p)
-    np.savez_compressed(INDEX, ids=np.array(ids), vecs=enc(texts, label="nơi").astype(np.float16), names=np.array(texts),
+    tmp = INDEX.with_suffix(".tmp.npz")  # ghi tạm rồi thay: dịch vụ đang chạy tự nạp lại, không đọc phải file dở
+    np.savez_compressed(tmp, ids=np.array(ids), vecs=enc(texts, label="nơi").astype(np.float16), names=np.array(texts),
                         pro_owner=np.array(pro_owner),
                         pro_vecs=enc(pro_texts, max_len=96, label="điểm cộng").astype(np.float16),
                         pro_texts=np.array(pro_texts))
+    os.replace(tmp, INDEX)
     print(f"{len(ids)} nơi, {len(pro_texts)} điểm cộng -> {INDEX}")
 
 
@@ -144,13 +153,16 @@ class BM25:
         self.k1 = k1
 
     def query_terms(self, query, marks):
-        terms = set(_terms(query, marks))
+        # Cụm có "ngon" không phải tên món: "phở bò ngon" không được lấy "bò ngon" của quán bò né
+        terms = {t for t in _terms(query, marks) if "_" not in t or "ngon" not in t.split("_")}
         terms |= {w for t in terms for w in SYNONYMS.get(t, ())}
         for t in [t for t in terms if "_" in t and t in self.df]:
             # Không dấu: cụm có trong dữ liệu thì bỏ hai âm tiết lẻ ("lang man" không khớp "Làng Nướng").
-            # Có dấu: chỉ bỏ âm tiết hầu như chỉ đi trong cụm ("lãng" ngoài "lãng mạn" là tên đường "Yên Lãng"),
-            # giữ âm tiết đứng riêng nhiều ("phở" vẫn khớp mọi quán phở dù hỏi "phở bò")
-            terms -= {w for w in t.split("_") if not marks or self.df[t] >= PAIR_SHARE * self.df.get(w, 0)}
+            # Có dấu: bỏ âm tiết hầu như chỉ đi trong cụm ("lãng" ngoài "lãng mạn" là tên đường "Yên Lãng") và âm tiết
+            # phổ biến hơn của cụm: "phở bò" cần "phở" (không lấy quán bò né), "thịt dê" cần "dê"; trừ buổi ("cơm trưa" cần "cơm")
+            a, b = t.split("_")
+            common = {max(a, b, key=lambda w: self.df.get(w, 0))} if a in terms and b in terms and not {a, b} & MEALTIME else set()
+            terms -= {w for w in (a, b) if not marks or w in common or self.df[t] >= PAIR_SHARE * self.df.get(w, 0)}
         return terms
 
     def score(self, terms):
@@ -184,11 +196,21 @@ class Searcher:
         self.lex = {m: (BM25([_terms(t, m) for t in self.texts]), BM25([_terms(h, m) for h in heads]))
                     for m in (True, False)}
 
+    @staticmethod
+    def _marks(query):
+        return any(ord(c) > 127 for c in query) or query.strip().lower() == "cua"  # món "cua" vốn không có dấu
+
+    def specific(self, query):
+        """Câu nêu thứ cụ thể (có từ phân biệt được nơi, hoặc từ dữ liệu không có như "đà điểu"), không phải "quán ăn ngon"."""
+        marks = self._marks(query)
+        lex = self.lex[marks][0]
+        return any(lex.idf[t] >= MIN_IDF if t in lex.idf else "_" not in t for t in lex.query_terms(query, marks))
+
     def search(self, query, allowed=None, k=20):
         q = self.enc([query])[0]
         # Gộp các bảng xếp hạng (reciprocal rank fusion): không phải cân thang điểm giữa các cách
         score = _rrf(self.vecs @ q)
-        marks = any(ord(c) > 127 for c in query)
+        marks = self._marks(query)
         lex_all, lex_head = self.lex[marks]
         terms = lex_all.query_terms(query, marks)
         for lex in (lex_all.score(terms), lex_head.score(terms)):
@@ -226,7 +248,7 @@ class Searcher:
         return str(self.pro_texts[best])
 
 
-CLEAR = ["bi-a", "bida", "ăn vặt", "quán nhậu", "phở", "lãng mạn hẹn hò", "phở bò ngon gần đây", "pho bo", "lau yen tinh", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
+CLEAR = ["dê", "cua", "cháo", "bi-a", "bida", "ăn vặt", "quán nhậu", "phở", "lãng mạn hẹn hò", "phở bò ngon gần đây", "pho bo", "lau yen tinh", "lẩu yên tĩnh dưới 200k", "chỗ hẹn hò lãng mạn", "cà phê làm việc có ổ cắm", "bún bò ngon rẻ",
          "quán nhậu view sông", "chỗ cho trẻ em vui chơi cuối tuần", "karaoke cho nhóm bạn", "khách sạn gần biển"]
 VAGUE = ["bạn khỏe không", "tìm quán", "ăn gì bây giờ", "asdfgh", "xin chào", "hôm nay thời tiết thế nào", "abc xyz 123", "giúp tôi với", "bạn là ai",
          "cảm ơn nhé", "1 + 1 bằng mấy"]
@@ -237,6 +259,13 @@ def selfcheck():
     s = Searcher(Encoder())
     bad = [q for q in CLEAR if not any(r["matched"] for r in s.search(q, k=40))]
     bad += [q for q in VAGUE if any(r["matched"] for r in s.search(q, k=40))]
+    bad += [q for q in ["đà điểu", "quán đà điểu"]  # không được khớp Đà Lạt / Đà Nẵng
+            if any(r["matched"] and "điểu" not in str(s.texts[list(s.ids).index(r["id"])]).lower() for r in s.search(q))]
+    bad += [q for q in ["đà điểu", "ăn cua", "thịt dê"] if not s.specific(q)]
+    bad += [q for q in ["quán ăn ngon", "ăn gì bây giờ"] if s.specific(q)]
+    bad += [q for q in ["phở bò ngon"] if "phở" not in str(s.texts[list(s.ids).index(s.search(q, k=1)[0]["id"])]).lower()]
+    bad += [q for q, w in [("phở bò", "phở"), ("thịt dê", "dê"), ("cá sấu", "sấu")]  # không lấy nơi chỉ có "bò", "thịt", "cá"
+            if any(r["matched"] and w not in str(s.texts[list(s.ids).index(r["id"])]).lower() for r in s.search(q, k=40))]
     print("OK" if not bad else f"Sai: {bad}")
     return not bad
 

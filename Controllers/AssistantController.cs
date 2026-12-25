@@ -53,7 +53,7 @@ namespace DACS.Controllers
         private record Intent(string? Transport, string Query, List<string> Types, int? Max_price, bool Open_now,
                               int? People, string Mode, List<string> Remember, bool Chitchat);
         private record Hit(int Id, double Score, string? Reason, bool? Matched);
-        private record HitList(List<Hit> Results);
+        private record HitList(List<Hit> Results, bool? Specific = null);
         private record ReplyText(string Text);
 
         // POST /api/assistant/chat  { messages: [{role: "user"|"assistant", text}], lat, lng, center, seen: [id] }
@@ -97,7 +97,7 @@ namespace DACS.Controllers
             if (intent.Chitchat && query.Length == 0 && types.Count == 0)
                 return Ok(Say("Chào bạn! 👋 Mình là trợ lý tìm quán của RestNDine. Bạn muốn ăn gì, uống gì hay đi chơi đâu? " +
                               "Cho mình biết luôn bạn đi bằng gì để mình tìm trong tầm phù hợp nhé.",
-                    new[] { "Ăn trưa gì đây?", "Cà phê làm việc", "Đi nhậu với bạn" }, remembered));
+                    new[] { "Cơm trưa", "Cà phê làm việc", "Đi nhậu với bạn" }, remembered));
             if (intent.Transport == null || !Transports.TryGetValue(intent.Transport, out var tr))
                 return Ok(Say((query.Length > 0 ? $"Ok, mình tìm “{query}” cho bạn. " : "") +
                               "Bạn định đi bằng gì? Mình sẽ chỉ gợi ý chỗ trong tầm đi được: đi bộ ≤ 5 km, xe đạp ≤ 8 km, xe máy ≤ 15 km, ô tô ≤ 30 km.",
@@ -131,18 +131,22 @@ namespace DACS.Controllers
 
             // ── Xếp theo nghĩa (chỉ trong các nơi trên) ──
             List<Hit> hits;
+            var specific = false;
             if (query.Length > 0)
             {
                 try
                 {
-                    hits = (await PostAi<HitList>("/search", new { q = query, allowed = cands.Keys, k = 40 }))?.Results ?? new();
+                    var found = await PostAi<HitList>("/search", new { q = query, allowed = cands.Keys, k = 40 });
+                    hits = found?.Results ?? new();
+                    specific = found?.Specific == true;
                 }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
                 {
                     return StatusCode(503, new { success = false, message = "Trợ lý AI chưa chạy. Hãy bật ai/start_ai.ps1 rồi thử lại." });
                 }
                 // Câu nói rõ loại thì mọi nơi đúng loại đều được; không thì chỉ nơi thật sự chứa từ có nghĩa của câu
-                if (types.Count == 0) hits = hits.Where(h => h.Matched != false).ToList();
+                // (Qwen gắn "restaurant" cho mọi câu hỏi món: "đà điểu" không được lấy nhà hàng bất kỳ)
+                if (types.Count == 0 || (specific && types.SetEquals(new[] { "restaurant" }))) hits = hits.Where(h => h.Matched != false).ToList();
             }
             else hits = cands.Values.Select(c => new Hit(c.P.Id, 1, null, true)).ToList();   // chỉ nói loại: xếp theo chất lượng
             hits = hits.Where(h => cands.ContainsKey(h.Id)).ToList();

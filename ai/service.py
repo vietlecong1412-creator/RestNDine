@@ -44,9 +44,12 @@ _state = {}
 
 def searcher():
     # Nạp chậm: lần hỏi đầu mất vài giây nạp bộ mã hoá; chưa dựng chỉ mục (search.py build) thì báo lỗi
-    if "search" not in _state:
-        from search import Encoder, Searcher
-        _state["search"] = Searcher(Encoder())
+    from search import INDEX, Encoder, Searcher
+    mtime = INDEX.stat().st_mtime
+    if _state.get("search_mtime") != mtime:  # dựng lại chỉ mục (search.py build) thì nạp lại, khỏi khởi động lại dịch vụ
+        old = _state.get("search")
+        _state["search"] = Searcher(old.enc if old else Encoder())
+        _state["search_mtime"] = mtime
     return _state["search"]
 
 
@@ -117,7 +120,7 @@ async def search_in(request: Request):
     except FileNotFoundError as e:
         raise HTTPException(503, "Chưa dựng chỉ mục tìm kiếm: chạy python search.py build") from e
     k = max(1, min(int(body.get("k", 40)), 100))
-    return {"results": await asyncio.to_thread(s.search, q, allowed, k)}
+    return {"results": await asyncio.to_thread(s.search, q, allowed, k), "specific": s.specific(q)}
 
 
 # Trợ lý chat (ai/assistant.py): Qwen hiểu câu hỏi, web chọn quán, Qwen viết lời tư vấn

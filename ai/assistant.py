@@ -11,6 +11,7 @@ import sys
 import httpx
 
 from common import LLM_MODEL, OLLAMA_URL
+from diacritics import restore
 
 TRANSPORTS = ["walk", "bike", "motorbike", "car"]
 TYPES = ["restaurant", "cafe", "hotel", "bar", "entertainment", "shopping"]
@@ -68,6 +69,8 @@ def _transcript(messages):
         who = "Người dùng" if m.get("role") == "user" else "Trợ lý"
         text = str(m.get("text", "")).strip()[:300 if who == "Người dùng" else 160]
         if text:
+            if who == "Người dùng":
+                text = restore(text)  # gõ không dấu thì thêm dấu: Qwen tự đoán hay sai món
             lines.append(f"{who}: {text}")
     return "\n".join(lines)
 
