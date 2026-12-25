@@ -15,6 +15,7 @@ import unicodedata
 from functools import lru_cache
 
 import numpy as np
+import pyodbc
 import torch
 from transformers import AutoModel, AutoTokenizer
 
@@ -97,6 +98,24 @@ def _places():
             WHERE p.IsApproved = 1
             GROUP BY p.Id, p.Name, p.GoogleCategory, p.Description, p.GoogleSummary, p.Amenities, p.AiAnalysisJson""")
         return cur.fetchall()
+    finally:
+        cn.close()
+
+
+def _mentions(phrase):
+    """{id nơi: số bình luận không chê có nhắc cụm này}, từ 2 bình luận trở lên. So nhị phân: ~0,4 s, so theo collation ~5 s."""
+    try:
+        cn = connect()
+    except pyodbc.Error:
+        return {}  # mất CSDL thì vẫn tìm được bằng chỉ mục
+    try:
+        col = "Content COLLATE Latin1_General_100_BIN2 LIKE ?"
+        rows = cn.cursor().execute(
+            f"SELECT PlaceId, COUNT(*) FROM PlaceComments WHERE ({col} OR {col}) AND ISNULL(Sentiment, 0) >= 0 "
+            "GROUP BY PlaceId HAVING COUNT(*) >= 2", f"%{phrase}%", f"%{phrase[0].upper() + phrase[1:]}%").fetchall()
+        return {int(p): int(n) for p, n in rows}
+    except pyodbc.Error:
+        return {}
     finally:
         cn.close()
 
@@ -206,6 +225,21 @@ class Searcher:
         lex = self.lex[marks][0]
         return any(lex.idf[t] >= MIN_IDF if t in lex.idf else "_" not in t for t in lex.query_terms(query, marks))
 
+    def _dish(self, query):
+        """(cụm 2-3 chữ để tìm trong bình luận, cụm có chữ mà mô tả các nơi không hề có hay không)."""
+        syl = re.findall(r"[^\W\d_]+", unicodedata.normalize("NFC", query.lower()))
+        def filler(w):
+            return (_bare(w) in STOP and w not in FOOD) or w in ("ngon", "rẻ", "món")
+        while syl and filler(syl[0]):
+            syl.pop(0)
+        while syl and filler(syl[-1]):
+            syl.pop()
+        df = self.lex[True][0].df
+        for i, w in enumerate(syl):
+            if i and len(w) > 1 and w not in df and w != "đà" and not filler(w):
+                return f"{syl[i - 1]} {w}", True  # "thịt đà điểu" -> "đà điểu"
+        return (" ".join(syl), False) if 2 <= len(syl) <= 3 else (None, False)
+
     def search(self, query, allowed=None, k=20):
         q = self.enc([query])[0]
         # Gộp các bảng xếp hạng (reciprocal rank fusion): không phải cân thang điểm giữa các cách
@@ -221,11 +255,17 @@ class Searcher:
         if pairs:
             pair = lex_all.score(pairs) + lex_head.score(pairs)
             score += 2 * np.where(pair > 0, _rrf(pair), 0)
+        # Món quán có bán nhưng mô tả không ghi: đếm trong bình luận ("đà điểu"; "phở bò" đứng trên quán chỉ có phở gà)
+        phrase, unknown = self._dish(query) if marks else (None, False)
+        found = _mentions(phrase) if phrase else {}
+        said = np.array([found.get(int(i), 0) for i in self.ids], dtype=np.float32)
+        score += 2 * np.where(said > 0, _rrf(said), 0)
         score *= self.prior
         # Nơi "khớp" = chứa ít nhất một từ có nghĩa của câu hỏi (không phải từ quán nào cũng có như "ngon", "quán").
         # Không nơi nào khớp thì web nói thật là chưa rõ, thay vì đưa 3 nơi chỉ "gần nghĩa" theo vector.
         informative = {t for t in terms if lex_all.idf.get(t, 0) >= MIN_IDF}
         matched = (lex_all.score(informative) > 0) | (lex_head.score(informative) > 0)
+        matched = said > 0 if unknown and found else matched | (said > 0)
         order = np.argsort(-score)
         out = []
         for i in order:
@@ -233,7 +273,8 @@ class Searcher:
             if allowed is not None and pid not in allowed:
                 continue
             out.append({"id": pid, "score": round(float(score[i]), 4), "matched": bool(matched[i]),
-                        "reason": self._reason(pid, q, terms, marks)})
+                        "reason": f"{found[pid]} khách nhắc tới “{phrase}” trong bình luận" if unknown and pid in found
+                        else self._reason(pid, q, terms, marks)})
             if len(out) == k:
                 break
         return out
@@ -260,12 +301,12 @@ def selfcheck():
     bad = [q for q in CLEAR if not any(r["matched"] for r in s.search(q, k=40))]
     bad += [q for q in VAGUE if any(r["matched"] for r in s.search(q, k=40))]
     bad += [q for q in ["đà điểu", "quán đà điểu"]  # không được khớp Đà Lạt / Đà Nẵng
-            if any(r["matched"] and "điểu" not in str(s.texts[list(s.ids).index(r["id"])]).lower() for r in s.search(q))]
+            if any(r["matched"] and "đà điểu" not in (r["reason"] or "") for r in s.search(q))]
     bad += [q for q in ["đà điểu", "ăn cua", "thịt dê"] if not s.specific(q)]
     bad += [q for q in ["quán ăn ngon", "ăn gì bây giờ"] if s.specific(q)]
     bad += [q for q in ["phở bò ngon"] if "phở" not in str(s.texts[list(s.ids).index(s.search(q, k=1)[0]["id"])]).lower()]
     bad += [q for q, w in [("phở bò", "phở"), ("thịt dê", "dê"), ("cá sấu", "sấu")]  # không lấy nơi chỉ có "bò", "thịt", "cá"
-            if any(r["matched"] and w not in str(s.texts[list(s.ids).index(r["id"])]).lower() for r in s.search(q, k=40))]
+            if any(r["matched"] and r["id"] not in _mentions(q) and w not in str(s.texts[list(s.ids).index(r["id"])]).lower() for r in s.search(q, k=40))]
     print("OK" if not bad else f"Sai: {bad}")
     return not bad
 

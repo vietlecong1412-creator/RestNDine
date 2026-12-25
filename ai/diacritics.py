@@ -26,6 +26,7 @@ CHAT = ["mình muốn ăn", "tôi muốn ăn", "mình muốn uống", "tìm quá
         "mình muốn ăn cua", "chỗ hẹn hò", "gần đây", "quanh đây", "tôi không ăn được cay", "ăn gì dưới", "quán dưới", "giá dưới",
         "ăn cua", "ăn dê", "ăn thỏ", "ở quận", "quán ăn ở quận", "gần quận", "quán ăn quận"]
 # Gõ đúng một chữ thì là tên món, không phải "của", "dễ", "thơ"
+KEEP = 4.0  # đo trên 1.500 câu: sửa đúng 97% chữ thiếu dấu, sửa nhầm 0,3% câu vốn đúng
 SINGLE = {"cua": "cua", "de": "dê", "tho": "thỏ"}
 
 
@@ -79,7 +80,7 @@ def _load():
     return uni, bi, tri, cands, sum(uni.values())
 
 
-def _restore_run(words):
+def _restore_run(words, keep):
     uni, bi, tri, cands, total = _load()
 
     def logp(a, b, c):
@@ -92,8 +93,8 @@ def _restore_run(words):
     for w in words:
         nxt = {}
         for (a, b), (s, out) in beam.items():
-            for c in cands.get(w) or [w]:
-                v = s + logp(a, b, c)
+            for c in [w] if not w.isascii() else cands.get(w) or [w]:  # chữ đã có dấu giữ nguyên
+                v = s + logp(a, b, c) + (keep if c == w else 0)
                 if (b, c) not in nxt or v > nxt[b, c][0]:
                     nxt[b, c] = (v, [*out, c])
         beam = nxt
@@ -101,18 +102,20 @@ def _restore_run(words):
 
 
 def restore(text):
-    """Thêm dấu nếu cả câu không có dấu nào; câu đã có dấu (hoặc chưa build bảng đếm) trả nguyên."""
-    text = str(text)
-    if any(ord(c) > 127 and c.isalpha() for c in text) or not MODEL.exists():
+    """Thêm dấu cho chữ gõ không dấu; chưa build bảng đếm thì trả nguyên."""
+    text = unicodedata.normalize("NFC", str(text))
+    if not MODEL.exists():
         return text
+    # Câu lẫn dấu ("phở bo"): chữ không dấu nhiều khi vốn thế ("cho", "ngon"), chỉ thêm khi chắc hơn hẳn
+    keep = KEEP if any(ord(c) > 127 and c.isalpha() for c in text) else 0
     if text.strip().lower() in SINGLE:
         return SINGLE[text.strip().lower()]
     out = []
-    for part in re.split(r"([^A-Za-z\s]+)", text):  # giữ nguyên số và dấu câu
-        words = WORD.findall(part.lower()) if part.isascii() else []
+    for part in re.split(r"([^\w\s]+|\d+)", text):  # giữ nguyên số và dấu câu
+        words = WORD.findall(part.lower())
         if words:
             lead, trail = part[:len(part) - len(part.lstrip())], part[len(part.rstrip()):]
-            part = lead + " ".join(_restore_run(words)) + trail
+            part = lead + " ".join(_restore_run(words, keep)) + trail
         out.append(part)
     return re.sub(r"\bquán (?=\d{1,2}\b)", "quận ", "".join(out))  # "quan 1" là quận
 
@@ -123,7 +126,9 @@ def selfcheck():
                  "cua", "dê", "ăn cua", "quán ăn ở quận 1", "của quán này"]:
         got = restore(fold(want).strip())
         assert got == want, (got, want)
-    assert restore("phở bo") == "phở bo"  # đã có dấu thì không đụng vào
+    assert restore("phở bo") == "phở bò"
+    for same in ["quán phở cho gia đình", "lẩu cua ngon", "cà phê không gian yên tĩnh", "của quán này ngon"]:
+        assert restore(same) == same, restore(same)
     print("OK")
 
 

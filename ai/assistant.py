@@ -10,11 +10,13 @@ import sys
 
 import httpx
 
-from common import LLM_MODEL, OLLAMA_URL
+from common import LLM_MODEL, OLLAMA_URL, fold
 from diacritics import restore
 
 TRANSPORTS = ["walk", "bike", "motorbike", "car"]
 TYPES = ["restaurant", "cafe", "hotel", "bar", "entertainment", "shopping"]
+
+PLAY = re.compile(r"\b(choi|giai tri|karaoke|hat|bida|bi ?-?a|billiards?|bowling|phim|game|cong vien|bao tang|kich|tre em)\b")
 
 INTENT_SCHEMA = {
     "type": "object",
@@ -85,6 +87,10 @@ def understand(messages, profile=None):
     if out.get("transport") not in TRANSPORTS:
         out["transport"] = None
     out["types"] = [t for t in out.get("types") or [] if t in TYPES]
+    # Qwen gắn "vui chơi" cho cả "hẹn hò lãng mạn" -> chỉ ra karaoke: chỉ nhận khi người dùng thật sự nói tới vui chơi
+    said = fold(" ".join(str(m.get("text", "")) for m in messages if m.get("role") == "user"))
+    if not PLAY.search(said):
+        out["types"] = [t for t in out["types"] if t != "entertainment"]
     out["remember"] = [str(r).strip()[:80] for r in out.get("remember") or [] if str(r).strip()][:3]
     if out.get("mode") not in ("mix", "new", "familiar"):
         out["mode"] = "mix"

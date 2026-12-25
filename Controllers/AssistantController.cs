@@ -194,7 +194,8 @@ namespace DACS.Controllers
             {
                 name = p.C.P.Name, km = Math.Round(p.C.Km, 1), rating = p.C.P.Rating, reviews = p.C.P.ReviewCount, tag = p.Tag,
                 price = p.C.P.PriceText,
-                pros = (ai.GetValueOrDefault(p.Hit.Id)?.Pros ?? new()).Select(x => x.Text).Where(t => !string.IsNullOrWhiteSpace(t)).Take(3).ToList(),
+                // lý do khớp câu hỏi đứng đầu ("3 khách nhắc tới “đà điểu”")
+                pros = new[] { p.Hit.Reason ?? "" }.Concat((ai.GetValueOrDefault(p.Hit.Id)?.Pros ?? new()).Select(x => x.Text)).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().Take(3).ToList(),
             }).ToList();
             note = $"Đã lọc {where}" + (maxPrice != null ? $", giá dưới {maxPrice.Value.ToString("N0", Vi)} ₫" : "") + ". " + note;
             string reply;
