@@ -1,4 +1,4 @@
-/* Nhân vật ghim ở góc phải dưới bản đồ: vào trang thì vẫy tay chào; tìm kiếm xong thì nhảy tới chỉ vào ghim
+/* Nhân vật ghim đội nón lá ở góc phải dưới bản đồ: vào trang thì vẫy tay chào; tìm kiếm xong thì nhảy tới chỉ vào ghim
  * của một nơi gần bạn trên bản đồ và nói điểm cộng trong tóm tắt AI của nơi đó (GET /api/places/{id}/ai-summary).
  *   Mascot.init(layout)   gắn vào khung bản đồ (.map-layout, position: relative)
  *   Mascot.suggest(list)  list: [{ id, name, rating, reviewCount,
@@ -18,14 +18,21 @@
             '<g class="m-arm m-arm-r"><path d="M90 76 108 92"/><circle cx="109" cy="93" r="5.5"/></g>' +
             '<path class="m-body" d="M60 14A40 40 0 0 1 100 54C100 82 72 108 63 124Q60 130 57 124C48 108 20 82 20 54A40 40 0 0 1 60 14Z"/>' +
             '<ellipse class="m-shine" cx="39" cy="32" rx="7" ry="3.5" transform="rotate(-40 39 32)"/>' +
-            '<circle class="m-face" cx="60" cy="56" r="27"/>' +
+            '<path class="m-scarf" d="M31 82Q60 104 89 82L87 92Q60 114 33 92ZM66 100 76 97 80 117 69 119Z"/>' +
+            '<path class="m-check" d="M32 87Q60 109 88 87M41 88v10M51 93v10M61 95v10M71 92v10M80 87v9M68 109 78 107"/>' +
+            '<g transform="translate(0 4)"><circle class="m-face" cx="60" cy="56" r="27"/>' +
             '<g class="m-look"><g class="m-eyes">' +
                 '<ellipse cx="50" cy="53" rx="4.2" ry="5.6"/><ellipse cx="70" cy="53" rx="4.2" ry="5.6"/>' +
                 '<circle class="m-glint" cx="51.6" cy="50.8" r="1.6"/><circle class="m-glint" cx="71.6" cy="50.8" r="1.6"/>' +
             '</g></g>' +
             '<ellipse class="m-cheek" cx="41.5" cy="63" rx="4.5" ry="2.8"/><ellipse class="m-cheek" cx="78.5" cy="63" rx="4.5" ry="2.8"/>' +
             '<path class="m-smile" d="M53.5 63.5Q60 70 66.5 63.5"/>' +
-            '<ellipse class="m-mouth" cx="60" cy="66" rx="4" ry="3.4"/>' +
+            '<ellipse class="m-mouth" cx="60" cy="66" rx="4" ry="3.4"/></g>' +
+            '<g class="m-hat"><path class="m-brim" d="M6 42Q60 60 114 42Z"/>' +
+                '<path class="m-cone" d="M55 1Q60-4 65 1L115 37Q119 41 114 43Q60 52 6 43Q1 41 5 37Z"/>' +
+                '<path class="m-shade" d="M65 1 115 37Q119 41 114 43Q98 46 82 47Z"/>' +
+                '<path class="m-tip" d="M55 1Q60-4 65 1L73 7Q60 11 47 7Z"/>' +
+                '<path class="m-rings" d="M43 11Q60 16 77 11M29 21Q60 30 91 21M15 32Q60 44 105 32"/></g>' +
         '</g></svg>';
     var GREETING = 'Xin chào! 👋 Hôm nay bạn muốn đi đâu? Gõ vào ô tìm kiếm, hoặc bấm vào mình để hỏi nhé.';
     var HIDDEN_KEY = 'mascotHidden';
@@ -216,7 +223,7 @@
         show.className = 'mascot-show';
         show.title = 'Hiện nhân vật';
         show.setAttribute('aria-label', 'Hiện nhân vật');
-        show.textContent = '📍';
+        show.innerHTML = '<img src="/images/assistant.svg" alt="" width="28" height="28">';
         function setHidden(h) {
             root.hidden = h;
             show.hidden = !h;

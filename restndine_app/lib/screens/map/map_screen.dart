@@ -389,12 +389,17 @@ class _MapScreenState extends State<MapScreen> {
                               spacing: 8,
                               children: [
                                 ActionChip(
-                                  avatar: const Text('🤖'),
+                                  avatar: Image.asset(
+                                    'assets/assistant.png',
+                                    width: 22,
+                                    height: 22,
+                                    excludeFromSemantics: true,
+                                  ),
                                   label: const Text('Hỏi trợ lý AI'),
                                   onPressed: _openChat,
                                 ),
                                 FilterChip(
-                                  avatar: const Text('⚙️'),
+                                  avatar: Image.asset('assets/filter.png', width: 20, height: 20, excludeFromSemantics: true),
                                   showCheckmark: false,
                                   label: const Text('Lọc thủ công'),
                                   selected: _showFilters,

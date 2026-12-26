@@ -13,7 +13,7 @@
     .cmp-pick input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
     .cmp-btn { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; }
     .cmp-verdict { font-size: 1.05rem; font-weight: 700; }
-    .cmp-verdict-ico { font-size: 1.4rem; margin-right: 6px; }
+    .cmp-verdict-ico { vertical-align: middle; margin-right: 6px; }
     .cmp-points { margin: 10px 0 0; padding-left: 20px; color: var(--text-secondary); }
     .cmp-table { width: 100%; border-collapse: collapse; }
     .cmp-table th, .cmp-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -49,7 +49,7 @@
     {
         var a = Model.A; var b = Model.B;
         <div class="cmp-card">
-            <div class="cmp-verdict"><span class="cmp-verdict-ico" aria-hidden="true">🤖</span>@Model.Verdict</div>
+            <div class="cmp-verdict"><img class="cmp-verdict-ico" src="~/images/assistant.svg" alt="" width="28" height="28" />@Model.Verdict</div>
             @if (Model.Points.Count > 0)
             {
                 <ul class="cmp-points">@foreach (var p in Model.Points) { <li>@p</li> }</ul>

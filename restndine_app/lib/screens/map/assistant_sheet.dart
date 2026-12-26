@@ -145,7 +145,9 @@ class _AssistantChatState extends State<_AssistantChat> {
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
             child: Row(
               children: [
-                Expanded(child: Text('🤖 Trợ lý tìm quán', style: context.text.titleMedium)),
+                Image.asset('assets/assistant.png', width: 28, height: 28, excludeFromSemantics: true),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Trợ lý tìm quán', style: context.text.titleMedium)),
                 TextButton(
                   onPressed: _busy
                       ? null

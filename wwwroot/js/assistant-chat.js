@@ -68,6 +68,7 @@
             b.onclick = function () { send(t.replace(/^[^\p{L}\d]+/u, '')); };   // bỏ biểu tượng đầu chip
             chips.appendChild(b);
         });
+        log.scrollTop = log.scrollHeight;   // hàng nút làm khung ngắn lại, cuộn tiếp để không che quán cuối
     }
 
     function render() {
@@ -141,7 +142,8 @@
         panel.hidden = true;
         panel.setAttribute('aria-label', 'Trợ lý AI tìm quán');
         panel.innerHTML =
-            '<header class="ac-head"><span class="ac-title">🤖 Trợ lý tìm quán</span>' +
+            '<header class="ac-head"><span class="ac-title"><svg class="assistant-ico" viewBox="0 0 48 48" aria-hidden="true">' +
+                '<use href="/images/assistant.svg#body"/><use class="hat" href="/images/assistant.svg#hat"/></svg> Trợ lý tìm quán</span>' +
                 '<button type="button" class="ac-new" title="Bắt đầu cuộc trò chuyện mới">Trò chuyện mới</button>' +
                 '<button type="button" class="ac-close" aria-label="Đóng trợ lý">×</button></header>' +
             '<ol class="ac-log" aria-live="polite"></ol>' +

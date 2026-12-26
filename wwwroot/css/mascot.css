@@ -31,8 +31,16 @@
 .m-mouth { fill: #9f1239; opacity: 0; }
 .m-shadow { fill: #000; opacity: .18; }
 .m-arm path { stroke: #c2410c; stroke-width: 7; stroke-linecap: round; }
-.m-arm circle { fill: #fff; stroke: #c2410c; stroke-width: 2.5; }
-.m-arm, .m-look { transition: transform .25s ease-out; }
+.m-arm circle { fill: #fb923c; stroke: #c2410c; stroke-width: 2.5; }
+.m-hat { transform-origin: 60px 42px; }
+.m-brim { fill: #7c2d12; }
+.m-cone { fill: var(--primary, #f97316); stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.m-shade { fill: #7c2d12; opacity: .22; }
+.m-tip { fill: #ffedd5; }
+.m-rings { fill: none; stroke: #fff; stroke-width: 1.8; opacity: .55; }
+.m-scarf { fill: #fff7ed; stroke: #431407; stroke-width: 1.5; stroke-linejoin: round; }
+.m-check { fill: none; stroke: #431407; stroke-width: 1.6; }
+.m-arm, .m-look, .m-hat { transition: transform .25s ease-out; }
 .m-arm-l { transform-origin: 27px 75px; }   /* vai, theo toạ độ viewBox */
 .m-arm-r { transform-origin: 93px 75px; }
 .m-eyes, .m-shadow { transform-box: fill-box; transform-origin: center; }
@@ -40,6 +48,7 @@
 /* Chỉ tay sang trái vào ô, mắt nhìn theo */
 .mascot.pointing .m-arm-l { transform: rotate(58deg); }
 .mascot.pointing .m-look { transform: translateX(-3px); }
+.mascot.pointing .m-hat { transform: translateY(-4px) rotate(-5deg); }
 
 /* Cử động chỉ chạy khi máy không bật "giảm chuyển động" */
 @media (prefers-reduced-motion: no-preference) {
@@ -128,8 +137,8 @@
 .mascot-close { top: 4px; right: 4px; width: 24px; height: 24px; background: none; color: #5f6368; font-size: 1.1rem; }
 .mascot-close:hover { background: rgba(0, 0, 0, .06); }
 .mascot-hide {
-  top: -4px;
-  right: -4px;
+  top: -6px;
+  right: -16px;   /* ngoài vành nón */
   width: 20px;
   height: 20px;
   background: #fff;
@@ -184,6 +193,13 @@
 .ac-panel[hidden] { display: none; }
 .ac-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--primary, #f97316); color: #fff; }
 .ac-title { flex: 1; font-weight: 700; }
+/* Biểu tượng trợ lý (wwwroot/images/assistant.svg): đang tìm thì nghiêng nón qua lại */
+.assistant-ico { width: 1.6em; height: 1.6em; vertical-align: -.45em; margin-right: 2px; overflow: visible; }
+.assistant-ico .hat { transform-origin: 24px 19px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ac-panel:has(.ac-typing) .assistant-ico .hat { animation: ac-think .7s ease-in-out infinite alternate; }
+}
+@keyframes ac-think { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 .ac-head button { border: 0; background: rgba(255,255,255,.18); color: #fff; border-radius: 8px; cursor: pointer; font: inherit; }
 .ac-new { padding: 4px 8px; font-size: .8rem !important; }
 .ac-close { width: 28px; height: 28px; font-size: 1.2rem !important; line-height: 1; }

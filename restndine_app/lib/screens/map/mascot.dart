@@ -13,7 +13,7 @@ import '../../utils/formatters.dart';
 /// không bị khung tìm kiếm che ([top]).
 typedef MascotReveal = ({Rect pin, double top});
 
-/// Nhân vật ghim ở góc phải dưới bản đồ, bản app của wwwroot/js/mascot.js trên web.
+/// Nhân vật ghim đội nón lá ở góc phải dưới bản đồ, bản app của wwwroot/js/mascot.js trên web.
 ///
 /// Mở bản đồ thì vẫy tay chào. Tìm kiếm xong, [MapMascotState.suggest] chọn ngẫu nhiên một nơi
 /// gần bạn, nhờ bản đồ đưa ghim nơi đó ra giữa ([reveal]) rồi nhảy tới chỉ vào và nói một điểm cộng
@@ -614,7 +614,7 @@ class _TailPainter extends CustomPainter {
   bool shouldRepaint(_TailPainter old) => old.color != color || old.down != down;
 }
 
-/// Vẽ nhân vật theo đúng hình SVG của bản web (khung 120×150): thân ghim cam có mặt, hai tay, bóng dưới chân.
+/// Vẽ nhân vật theo đúng hình SVG của bản web (khung 120×150): thân ghim cam có mặt, nón lá, khăn rằn, hai tay, bóng dưới chân.
 class _MascotPainter extends CustomPainter {
   const _MascotPainter({
     required this.body,
@@ -638,7 +638,7 @@ class _MascotPainter extends CustomPainter {
   /// Góc tay quanh vai (radian, dương là theo chiều kim đồng hồ).
   final double armLeft, armRight;
 
-  /// Mắt liếc ngang (đơn vị khung vẽ).
+  /// Mắt liếc ngang (đơn vị khung vẽ); -3 là đang chỉ, lúc đó nón hất lên theo.
   final double look;
   final bool mouthOpen;
 
@@ -684,6 +684,9 @@ class _MascotPainter extends CustomPainter {
     canvas.rotate(-40 * math.pi / 180);
     canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 14, height: 7), fill..color = const Color(0x59FFFFFF));
     canvas.restore();
+    _drawScarf(canvas);
+    canvas.save();
+    canvas.translate(0, 4);
     canvas.drawCircle(const Offset(60, 56), 27, fill..color = Colors.white);
 
     // Mắt và đốm sáng trong mắt: chớp bằng cách co theo chiều dọc quanh tâm mắt
@@ -719,6 +722,93 @@ class _MascotPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
     }
+    canvas.restore();
+    _drawHat(canvas);
+  }
+
+  static Paint _line(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeJoin = StrokeJoin.round;
+
+  static void _drawScarf(Canvas canvas) {
+    const dark = Color(0xFF431407);
+    final scarf = Path()
+      ..moveTo(31, 82)
+      ..quadraticBezierTo(60, 104, 89, 82)
+      ..lineTo(87, 92)
+      ..quadraticBezierTo(60, 114, 33, 92)
+      ..close()
+      ..addPolygon(const [Offset(66, 100), Offset(76, 97), Offset(80, 117), Offset(69, 119)], true);
+    canvas.drawPath(scarf, Paint()..color = const Color(0xFFFFF7ED));
+    canvas.drawPath(scarf, _line(dark, 1.5));
+    final check = Path()
+      ..moveTo(32, 87)
+      ..quadraticBezierTo(60, 109, 88, 87);
+    for (final (x, y) in const [(41.0, 88.0), (51.0, 93.0), (61.0, 95.0), (71.0, 92.0), (80.0, 87.0)]) {
+      check
+        ..moveTo(x, y)
+        ..relativeLineTo(0, 10);
+    }
+    check
+      ..moveTo(68, 109)
+      ..lineTo(78, 107);
+    canvas.drawPath(check, _line(dark, 1.6));
+  }
+
+  void _drawHat(Canvas canvas) {
+    final lift = -look / 3;
+    canvas.save();
+    canvas.translate(60, 42 - 4 * lift);
+    canvas.rotate(-5 * math.pi / 180 * lift);
+    canvas.translate(-60, -42);
+    canvas.drawPath(
+      Path()
+        ..moveTo(6, 42)
+        ..quadraticBezierTo(60, 60, 114, 42)
+        ..close(),
+      Paint()..color = const Color(0xFF7C2D12),
+    );
+    final cone = Path()
+      ..moveTo(55, 1)
+      ..quadraticBezierTo(60, -4, 65, 1)
+      ..lineTo(115, 37)
+      ..quadraticBezierTo(119, 41, 114, 43)
+      ..quadraticBezierTo(60, 52, 6, 43)
+      ..quadraticBezierTo(1, 41, 5, 37)
+      ..close();
+    canvas.drawPath(cone, Paint()..color = body);
+    canvas.drawPath(cone, _line(Colors.white, 3));
+    canvas.drawPath(
+      Path()
+        ..moveTo(65, 1)
+        ..lineTo(115, 37)
+        ..quadraticBezierTo(119, 41, 114, 43)
+        ..quadraticBezierTo(98, 46, 82, 47)
+        ..close(),
+      Paint()..color = const Color(0x387C2D12),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(55, 1)
+        ..quadraticBezierTo(60, -4, 65, 1)
+        ..lineTo(73, 7)
+        ..quadraticBezierTo(60, 11, 47, 7)
+        ..close(),
+      Paint()..color = const Color(0xFFFFEDD5),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(43, 11)
+        ..quadraticBezierTo(60, 16, 77, 11)
+        ..moveTo(29, 21)
+        ..quadraticBezierTo(60, 30, 91, 21)
+        ..moveTo(15, 32)
+        ..quadraticBezierTo(60, 44, 105, 32),
+      _line(const Color(0x8CFFFFFF), 1.8),
+    );
+    canvas.restore();
   }
 
   static void _drawArm(Canvas canvas, Offset shoulder, Offset from, Offset to, Offset hand, double angle) {
@@ -734,7 +824,7 @@ class _MascotPainter extends CustomPainter {
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(hand, 5.5, Paint()..color = Colors.white);
+    canvas.drawCircle(hand, 5.5, Paint()..color = const Color(0xFFFB923C));
     canvas.drawCircle(
       hand,
       5.5,

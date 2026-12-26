@@ -206,7 +206,16 @@ class _CompareBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('🤖 ${c.verdict}', style: context.text.titleSmall!.copyWith(fontWeight: FontWeight.w700)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.asset('assets/assistant.png', width: 24, height: 24, excludeFromSemantics: true),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(c.verdict, style: context.text.titleSmall!.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
               for (final p in c.points)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),

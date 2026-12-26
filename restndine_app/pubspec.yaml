@@ -78,6 +78,9 @@ flutter:
 
   assets:
     - assets/fonts/OFL.txt
+    # Biểu tượng trợ lý AI và bộ lọc, xuất từ wwwroot/images/{assistant,filter}.svg ở backend
+    - assets/assistant.png
+    - assets/filter.png
     # Ảnh minh hoạ theo loại địa điểm (bản sao của wwwroot/images/fallback ở backend)
     - assets/fallback/
 
