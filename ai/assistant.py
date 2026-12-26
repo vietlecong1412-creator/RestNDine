@@ -20,6 +20,11 @@ PLAY = re.compile(r"\b(choi|giai tri|karaoke|hat|bida|bi ?-?a|billiards?|bowling
 DRINKING = re.compile(r"\b(di|quan) nhau\b")   # đã bỏ dấu: "nhau" đứng riêng có thể là "cùng nhau"
 WHAT_TO_EAT, WHAT_TO_DRINK = re.compile(r"\ban (mon )?gi\b"), re.compile(r"\buong (mon )?gi\b")
 
+# Phần không tả món / không gian: bỏ khi phải tìm bằng nguyên lời người dùng
+NOT_WANT = re.compile(r"\b(?:(?:mình|tôi|em|tớ) )?(?:sẽ )?(?:đi|chạy)(?: bằng)? (?:bộ|xe máy|xe đạp|xe hơi|ô tô|taxi|grab)(?: thôi)?\b"
+                      r"|\b(?:dưới|tối đa|không quá|tầm|khoảng) \d[\d.,]*\s?(?:k|nghìn|ngàn|tr|triệu|đồng|đ)?\b"
+                      r"|\b(?:mình|tôi|em|muốn|thèm|tìm|cần|cho mình|giúp mình|có chỗ nào|quán nào|nhé|ạ|với ạ)\b", re.I)
+
 INTENT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -80,6 +85,20 @@ def _transcript(messages):
     return "\n".join(lines)
 
 
+def _own_words(messages):
+    """Lời người dùng, bỏ phương tiện / giá / từ đệm."""
+    texts = [NOT_WANT.sub(" ", restore(str(m.get("text", "")))) for m in messages if m.get("role") == "user"]
+    return " ".join(re.sub(r"[^\w\s-]", " ", " ".join(texts)).split())[:200]
+
+
+def checked_query(query, messages, prefs):
+    """Qwen đôi khi đổi món ("phá lấu" -> "quán phở") hoặc bỏ sót ("chỗ tổ chức sinh nhật" -> ""): từ nào trong câu tìm
+    người dùng không hề nói thì không tin, tìm bằng chính lời người dùng."""
+    known = set(re.findall(r"[a-z]+", fold(" ".join([str(m.get("text", "")) for m in messages if m.get("role") == "user"] + prefs))))
+    words = set(re.findall(r"[a-z]+", fold(query)))
+    return query if words and words <= known | {"quan", "mon", "do", "nha", "hang", "an"} else _own_words(messages) or query
+
+
 def understand(messages, profile=None):
     prefs = (profile or {}).get("prefs") or []
     user = (f"Hồ sơ người dùng: {'; '.join(prefs) if prefs else '(trống)'}\n\n"
@@ -98,6 +117,8 @@ def understand(messages, profile=None):
     if out.get("mode") not in ("mix", "new", "familiar"):
         out["mode"] = "mix"
     out["query"] = str(out.get("query") or "").strip()[:200]
+    if out["query"] or not (out["types"] or out.get("chitchat") or DRINKING.search(said) or WHAT_TO_EAT.search(said) or WHAT_TO_DRINK.search(said)):
+        out["query"] = checked_query(out["query"], messages, prefs)
     # Câu ngắn như "Trưa nay ăn gì?", "Đi nhậu với bạn" đôi khi bị Qwen trả rỗng làm trợ lý hỏi lại điều vừa được nói
     if not out["query"] and not out["types"]:
         if DRINKING.search(said):

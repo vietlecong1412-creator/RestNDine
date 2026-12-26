@@ -25,6 +25,7 @@ from common import DATA_DIR, MODEL_DIR, connect, fold
 INDEX = DATA_DIR / "search_index.npz"
 RRF_K = 60
 PAIR_SHARE = 0.3  # câu có dấu: cụm chiếm từ chừng này số nơi của một âm tiết thì âm tiết đó chỉ được tính trong cụm
+COVER_MIN, COVER_POW = 0.2, 2.0  # chọn trên 71 câu của eval_search/ (danh_gia.py)
 MIN_IDF = 1.6  # từ có trong hơn ~20% số nơi ("ngon", "quán", "không gian") không đủ để coi là hiểu câu hỏi
 
 
@@ -246,6 +247,19 @@ class Searcher:
                 return f"{syl[i - 1]} {w}", True  # "thịt đà điểu" -> "đà điểu"
         return (" ".join(syl), False) if 2 <= len(syl) <= 3 else (None, False)
 
+    def _cover(self, terms):
+        """Phần yêu cầu mà mỗi nơi đáp ứng (0–1), từ hiếm nặng hơn từ phổ biến: "cà phê có mèo" cần "mèo", không phải quán cà phê bất kỳ.
+        Đáp ứng = mô tả có ghi, hoặc khách nhắc trong bình luận (3 bình luận là chắc)."""
+        n, got, total = len(self.ids), np.zeros(len(self.ids), dtype=np.float32), 0.0
+        for t in terms:
+            said = _mentions(t.replace("_", " "))
+            has = np.array([1.0 if t in tf else min(said.get(int(i), 0) / 3, 1) for i, tf in zip(self.ids, self.lex[True][0].tf)], dtype=np.float32)
+            df = int((has > 0).sum())
+            if df:  # cụm không ở đâu có ("hình sống" trong "chụp hình sống ảo") không phải yêu cầu
+                w = float(np.log(1 + n / df))
+                got, total = got + w * has, total + w
+        return got / total if total else np.ones(n, dtype=np.float32)
+
     def search(self, query, allowed=None, k=20):
         # "món chay" / "ăn chay" bị ghép thành tên món, chỉ khớp nơi ghi nguyên cụm đó và sót hơn nửa số quán chay
         query = re.sub(r"\b(món|mon|ăn|an) chay\b", "đồ chay", unicodedata.normalize("NFC", query), flags=re.I)
@@ -278,6 +292,10 @@ class Searcher:
         informative = {t for t in terms if lex_all.idf.get(t, 0) >= MIN_IDF}
         matched = (lex_all.score(informative) > 0) | (lex_head.score(informative) > 0)
         matched = said > 0 if unknown and found else matched | (said > 0)
+        if marks and terms:
+            cover = self._cover(terms)
+            score *= cover ** COVER_POW
+            matched &= cover >= COVER_MIN
         if veg:  # mô tả ghi "chay" (có dấu, không lẫn "chạy", "cháy") hoặc từ 2 khách nhắc trong bình luận
             chay = _mentions(" chay")
             matched = np.array([int(i) in chay or "chay" in tf for i, tf in zip(self.ids, self.lex[True][0].tf)])

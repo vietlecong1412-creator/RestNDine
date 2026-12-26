@@ -37,3 +37,5 @@ ai/.ai_key
 ai/eval/
 ai/logs/
 ai/logs_*.txt
+ai/eval_search/noi.json
+ai/eval_search/phieu_cham.html

@@ -1,0 +1,631 @@
+[
+{
+"id": 1,
+"nhom": "mon",
+"q": "mình muốn ăn bún bò Huế",
+"ev": "bún bò",
+"thi": true
+},
+{
+"id": 2,
+"nhom": "mon",
+"q": "thèm bánh xèo miền Tây",
+"ev": "bánh xèo"
+},
+{
+"id": 3,
+"nhom": "mon",
+"q": "quán nào có lẩu mắm ngon",
+"ev": "lẩu mắm"
+},
+{
+"id": 4,
+"nhom": "mon",
+"q": "tìm chỗ ăn cơm tấm sườn bì chả",
+"ev": "cơm tấm",
+"thi": true
+},
+{
+"id": 5,
+"nhom": "mon",
+"q": "ăn hủ tiếu Nam Vang",
+"ev": "hủ tiếu|hủ tíu",
+"thi": true
+},
+{
+"id": 6,
+"nhom": "mon",
+"q": "muốn ăn mì Quảng",
+"ev": "mì quảng"
+},
+{
+"id": 7,
+"nhom": "mon",
+"q": "có chỗ nào bán bánh canh cua không",
+"ev": "bánh canh"
+},
+{
+"id": 8,
+"nhom": "mon",
+"q": "ăn ốc với bạn",
+"ev": "\\bốc\\b",
+"thi": true
+},
+{
+"id": 9,
+"nhom": "mon",
+"q": "tìm quán bò né",
+"ev": "bò né"
+},
+{
+"id": 10,
+"nhom": "mon",
+"q": "mình thèm sushi",
+"ev": "sushi"
+},
+{
+"id": 11,
+"nhom": "mon",
+"q": "pizza đế mỏng",
+"ev": "pizza",
+"thi": true
+},
+{
+"id": 12,
+"nhom": "mon",
+"q": "đồ nướng Hàn Quốc",
+"ev": "hàn quốc|korean|bbq",
+"thi": true
+},
+{
+"id": 13,
+"nhom": "mon",
+"q": "bún đậu mắm tôm",
+"ev": "bún đậu",
+"thi": true
+},
+{
+"id": 14,
+"nhom": "mon",
+"q": "cháo ếch Singapore",
+"ev": "cháo ếch"
+},
+{
+"id": 15,
+"nhom": "mon",
+"q": "vịt quay Bắc Kinh",
+"ev": "vịt quay"
+},
+{
+"id": 16,
+"nhom": "mon",
+"q": "lẩu Thái chua cay",
+"ev": "lẩu thái|thái",
+"thi": true
+},
+{
+"id": 17,
+"nhom": "mon",
+"q": "bánh cuốn nóng",
+"ev": "bánh cuốn"
+},
+{
+"id": 18,
+"nhom": "mon",
+"q": "bún riêu cua",
+"ev": "bún riêu"
+},
+{
+"id": 19,
+"nhom": "mon",
+"q": "cà ri Ấn Độ",
+"ev": "cà ri|ấn độ|indian"
+},
+{
+"id": 20,
+"nhom": "mon",
+"q": "bít tết ngon",
+"ev": "bít tết|beefsteak|steak"
+},
+{
+"id": 21,
+"nhom": "mon",
+"q": "dimsum buổi sáng",
+"ev": "dimsum|dim sum|há cảo"
+},
+{
+"id": 22,
+"nhom": "mon",
+"q": "tìm quán phá lấu",
+"ev": "phá lấu"
+},
+{
+"id": 23,
+"nhom": "mon",
+"q": "cá kèo nướng muối ớt",
+"ev": "cá kèo"
+},
+{
+"id": 24,
+"nhom": "mon",
+"q": "gỏi cuốn tôm thịt",
+"ev": "gỏi cuốn"
+},
+{
+"id": 25,
+"nhom": "mon",
+"q": "gà rán giòn",
+"ev": "gà rán|fried chicken"
+},
+{
+"id": 26,
+"nhom": "mon",
+"q": "bánh mì chảo",
+"ev": "bánh mì chảo"
+},
+{
+"id": 27,
+"nhom": "mon",
+"q": "súp cua óc heo",
+"ev": "súp cua"
+},
+{
+"id": 28,
+"nhom": "mon",
+"q": "mì cay cấp 7",
+"ev": "mì cay",
+"thi": true
+},
+{
+"id": 29,
+"nhom": "mon",
+"q": "lươn nướng",
+"ev": "lươn"
+},
+{
+"id": 30,
+"nhom": "mon",
+"q": "chè Thái hoặc chè khúc bạch",
+"ev": "\\bchè\\b",
+"thi": true
+},
+{
+"id": 31,
+"nhom": "mon",
+"q": "bánh tráng trộn",
+"ev": "bánh tráng"
+},
+{
+"id": 32,
+"nhom": "mon",
+"q": "bò kho bánh mì",
+"ev": "bò kho"
+},
+{
+"id": 33,
+"nhom": "mon",
+"q": "cơm gà xối mỡ",
+"ev": "cơm gà|gà xối"
+},
+{
+"id": 34,
+"nhom": "khongdau",
+"q": "muon an bun cha ha noi",
+"ev": "bún chả"
+},
+{
+"id": 35,
+"nhom": "khongdau",
+"q": "tim quan lau de",
+"ev": "lẩu dê|\\bdê\\b"
+},
+{
+"id": 36,
+"nhom": "khongdau",
+"q": "them banh khot",
+"ev": "bánh khọt",
+"thi": true
+},
+{
+"id": 37,
+"nhom": "khongdau",
+"q": "quan com nieu",
+"ev": "cơm niêu"
+},
+{
+"id": 38,
+"nhom": "khongdau",
+"q": "an bo to",
+"ev": "bò tơ",
+"thi": true
+},
+{
+"id": 39,
+"nhom": "khongdau",
+"q": "bun mam ngon",
+"ev": "bún mắm",
+"thi": true
+},
+{
+"id": 40,
+"nhom": "khongdau",
+"q": "quan ca phe yen tinh de hoc bai",
+"ev": "yên tĩnh|học bài|làm việc"
+},
+{
+"id": 41,
+"nhom": "khongdau",
+"q": "an do nhat",
+"ev": "nhật|sushi|ramen"
+},
+{
+"id": 42,
+"nhom": "khongdau",
+"q": "pho ga",
+"ev": "phở gà"
+},
+{
+"id": 43,
+"nhom": "khongdau",
+"q": "quan nhau gia re",
+"ev": "nhậu",
+"thi": true
+},
+{
+"id": 44,
+"nhom": "khongdau",
+"q": "hot vit lon",
+"ev": "vịt lộn"
+},
+{
+"id": 45,
+"nhom": "khongdau",
+"q": "an chay",
+"ev": "\\bchay\\b"
+},
+{
+"id": 46,
+"nhom": "khongdau",
+"q": "chao long",
+"ev": "cháo lòng"
+},
+{
+"id": 47,
+"nhom": "khongdau",
+"q": "lau hai san tuoi song",
+"ev": "lẩu|hải sản"
+},
+{
+"id": 48,
+"nhom": "khongdau",
+"q": "banh uot long ga",
+"ev": "bánh ướt"
+},
+{
+"id": 49,
+"nhom": "khonggian",
+"q": "cà phê yên tĩnh để làm việc",
+"ev": "yên tĩnh|làm việc|laptop"
+},
+{
+"id": 50,
+"nhom": "khonggian",
+"q": "chỗ hẹn hò lãng mạn",
+"ev": "lãng mạn|hẹn hò"
+},
+{
+"id": 51,
+"nhom": "khonggian",
+"q": "quán có view sông",
+"ev": "view sông|bờ sông|sông",
+"thi": true
+},
+{
+"id": 52,
+"nhom": "khonggian",
+"q": "quán rooftop ngắm thành phố",
+"ev": "rooftop|sân thượng|tầng thượng",
+"thi": true
+},
+{
+"id": 53,
+"nhom": "khonggian",
+"q": "nhà hàng sang trọng để tiếp khách",
+"ev": "sang trọng|tiếp khách|đối tác"
+},
+{
+"id": 54,
+"nhom": "khonggian",
+"q": "quán có chỗ cho trẻ em chơi",
+"ev": "trẻ em|khu vui chơi|cho bé|trẻ con"
+},
+{
+"id": 55,
+"nhom": "khonggian",
+"q": "chỗ tổ chức sinh nhật cho nhóm đông",
+"ev": "sinh nhật|nhóm đông|tiệc"
+},
+{
+"id": 56,
+"nhom": "khonggian",
+"q": "cà phê sân vườn nhiều cây xanh",
+"ev": "sân vườn|cây xanh|nhiều cây"
+},
+{
+"id": 57,
+"nhom": "khonggian",
+"q": "quán cà phê có mèo",
+"ev": "mèo"
+},
+{
+"id": 58,
+"nhom": "khonggian",
+"q": "quán có phòng riêng cho gia đình",
+"ev": "phòng riêng|phòng vip"
+},
+{
+"id": 59,
+"nhom": "khonggian",
+"q": "chỗ chụp hình sống ảo đẹp",
+"ev": "sống ảo|chụp hình|chụp ảnh"
+},
+{
+"id": 60,
+"nhom": "khonggian",
+"q": "quán mở khuya sau 12 giờ đêm",
+"ev": "khuya|24/24|24h|đêm",
+"thi": true
+},
+{
+"id": 61,
+"nhom": "khonggian",
+"q": "cà phê có nhạc acoustic",
+"ev": "acoustic|nhạc sống|live music"
+},
+{
+"id": 62,
+"nhom": "khonggian",
+"q": "quán vỉa hè bình dân",
+"ev": "vỉa hè|bình dân",
+"thi": true
+},
+{
+"id": 63,
+"nhom": "khonggian",
+"q": "quán có máy lạnh mát mẻ",
+"ev": "máy lạnh|điều hoà|điều hòa"
+},
+{
+"id": 64,
+"nhom": "khonggian",
+"q": "chỗ gửi ô tô thuận tiện",
+"ev": "ô tô|xe hơi|đậu xe"
+},
+{
+"id": 65,
+"nhom": "khonggian",
+"q": "quán cà phê phong cách vintage cổ điển",
+"ev": "vintage|cổ điển|hoài cổ|xưa",
+"thi": true
+},
+{
+"id": 66,
+"nhom": "kethop",
+"q": "lẩu nướng cho nhóm 6 người",
+"ev": "lẩu|nướng"
+},
+{
+"id": 67,
+"nhom": "kethop",
+"q": "quán hải sản tươi sống có không gian rộng",
+"ev": "hải sản|rộng"
+},
+{
+"id": 68,
+"nhom": "kethop",
+"q": "nhà hàng chay yên tĩnh",
+"ev": "\\bchay\\b|yên tĩnh",
+"thi": true
+},
+{
+"id": 69,
+"nhom": "kethop",
+"q": "phở ngon mở cửa sáng sớm",
+"ev": "phở|sáng"
+},
+{
+"id": 70,
+"nhom": "kethop",
+"q": "quán ăn gia đình có món Bắc",
+"ev": "món bắc|bắc|hà nội"
+},
+{
+"id": 71,
+"nhom": "kethop",
+"q": "cà phê trứng kiểu Hà Nội",
+"ev": "cà phê trứng"
+},
+{
+"id": 72,
+"nhom": "kethop",
+"q": "buffet nướng không khói",
+"ev": "buffet|nướng",
+"thi": true
+},
+{
+"id": 73,
+"nhom": "kethop",
+"q": "quán Nhật có phòng riêng",
+"ev": "nhật|phòng riêng|phòng vip"
+},
+{
+"id": 74,
+"nhom": "kethop",
+"q": "ăn tối lãng mạn món Ý",
+"ev": "\\bý\\b|italian|pasta|lãng mạn"
+},
+{
+"id": 75,
+"nhom": "kethop",
+"q": "bún bò dưới 60k",
+"ev": "bún bò",
+"thi": true
+},
+{
+"id": 76,
+"nhom": "kethop",
+"q": "trà sữa có chỗ ngồi lâu",
+"ev": "trà sữa|ngồi"
+},
+{
+"id": 77,
+"nhom": "kethop",
+"q": "quán nhậu có nhạc sống",
+"ev": "nhậu|nhạc sống|bia"
+},
+{
+"id": 78,
+"nhom": "kethop",
+"q": "đặc sản miền Tây cho khách nước ngoài",
+"ev": "miền tây|đặc sản",
+"thi": true
+},
+{
+"id": 79,
+"nhom": "kethop",
+"q": "bánh ngọt với cà phê kiểu Pháp",
+"ev": "bánh ngọt|croissant|pháp"
+},
+{
+"id": 80,
+"nhom": "kethop",
+"q": "lẩu bò ăn khuya",
+"ev": "lẩu bò|khuya"
+},
+{
+"id": 81,
+"nhom": "uongchoi",
+"q": "quán bar có cocktail ngon",
+"ev": "cocktail"
+},
+{
+"id": 82,
+"nhom": "uongchoi",
+"q": "bia thủ công",
+"ev": "craft|thủ công"
+},
+{
+"id": 83,
+"nhom": "uongchoi",
+"q": "karaoke cho nhóm bạn",
+"ev": "karaoke|hát",
+"thi": true
+},
+{
+"id": 84,
+"nhom": "uongchoi",
+"q": "chỗ chơi bida",
+"ev": "bida|bi-a|bi a|billiard"
+},
+{
+"id": 85,
+"nhom": "uongchoi",
+"q": "trà sữa trân châu",
+"ev": "trà sữa"
+},
+{
+"id": 86,
+"nhom": "uongchoi",
+"q": "cà phê muối",
+"ev": "cà phê muối",
+"thi": true
+},
+{
+"id": 87,
+"nhom": "uongchoi",
+"q": "nước ép sinh tố trái cây",
+"ev": "nước ép|sinh tố"
+},
+{
+"id": 88,
+"nhom": "uongchoi",
+"q": "rạp chiếu phim",
+"ev": "phim|cinema|rạp"
+},
+{
+"id": 89,
+"nhom": "uongchoi",
+"q": "chỗ mua sắm có khu ăn uống",
+"ev": "mua sắm|trung tâm thương mại|food court|ăn uống"
+},
+{
+"id": 90,
+"nhom": "uongchoi",
+"q": "pub xem bóng đá",
+"ev": "bóng đá|football|sports",
+"thi": true
+},
+{
+"id": 91,
+"nhom": "latleo",
+"q": "ăn món gì nóng nóng ngày mưa",
+"ev": "lẩu|cháo|phở|nóng"
+},
+{
+"id": 92,
+"nhom": "latleo",
+"q": "quán lươn chứ không phải lẩu",
+"ev": "lươn"
+},
+{
+"id": 93,
+"nhom": "latleo",
+"q": "mình không ăn được hải sản, tìm quán thịt nướng",
+"ev": "nướng|thịt|bbq",
+"thi": true
+},
+{
+"id": 94,
+"nhom": "latleo",
+"q": "món gì cay cay",
+"ev": "cay"
+},
+{
+"id": 95,
+"nhom": "latleo",
+"q": "đồ ăn vặt cho buổi chiều",
+"ev": "ăn vặt",
+"thi": true
+},
+{
+"id": 96,
+"nhom": "latleo",
+"q": "quán ăn healthy ít dầu mỡ",
+"ev": "healthy|salad|lành mạnh|eat clean"
+},
+{
+"id": 97,
+"nhom": "latleo",
+"q": "ăn sáng kiểu Sài Gòn xưa",
+"ev": "sáng|xưa"
+},
+{
+"id": 98,
+"nhom": "latleo",
+"q": "món Huế nhưng không phải bún bò",
+"ev": "huế"
+},
+{
+"id": 99,
+"nhom": "latleo",
+"q": "quán bán thịt cừu",
+"ev": "cừu",
+"thi": true
+},
+{
+"id": 100,
+"nhom": "latleo",
+"q": "ăn gì cho người già dễ nhai",
+"ev": "cháo|mềm|súp"
+}
+]

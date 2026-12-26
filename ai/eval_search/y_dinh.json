@@ -1,0 +1,1289 @@
+{
+"1": {
+"transport": "motorbike",
+"query": "bún bò Huế",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"2": {
+"transport": "motorbike",
+"query": "bánh xèo miền tây",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"3": {
+"transport": "motorbike",
+"query": "lẩu mắm ngon",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"4": {
+"transport": "motorbike",
+"query": "cơm tấm sườn bì chả",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"5": {
+"transport": "motorbike",
+"query": "hủ tiếu nam vang",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "familiar",
+"remember": [],
+"chitchat": false
+},
+"6": {
+"transport": "motorbike",
+"query": "mì quảng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"7": {
+"transport": "motorbike",
+"query": "bánh canh cua",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"8": {
+"transport": "motorbike",
+"query": "ăn ốc",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": 2,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"9": {
+"transport": "motorbike",
+"query": "quán bò né",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"10": {
+"transport": "motorbike",
+"query": "sushi",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"11": {
+"transport": "motorbike",
+"query": "pizza đế mỏng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"12": {
+"transport": "motorbike",
+"query": "đồ nướng hàn quốc",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"13": {
+"transport": "motorbike",
+"query": "bún đậu mắm tôm",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"14": {
+"transport": "motorbike",
+"query": "cháo ếch singapore",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"15": {
+"transport": "motorbike",
+"query": "vịt quay bắc kinh",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"16": {
+"transport": "motorbike",
+"query": "lẩu thái chua cay",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"17": {
+"transport": "motorbike",
+"query": "bánh cuốn nóng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"18": {
+"transport": "motorbike",
+"query": "bún riêu cua",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"19": {
+"transport": "motorbike",
+"query": "cà ri ấn độ",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"20": {
+"transport": "motorbike",
+"query": "bít tết ngon",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"21": {
+"transport": "motorbike",
+"query": "dimsum buổi sáng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"22": {
+"transport": "motorbike",
+"query": "quán phở",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"23": {
+"transport": "motorbike",
+"query": "cá kèo nướng muối ớt",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"24": {
+"transport": "motorbike",
+"query": "gỏi cuốn tôm thịt",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"25": {
+"transport": "motorbike",
+"query": "gà rán giòn",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"26": {
+"transport": "motorbike",
+"query": "bánh mì chảo",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"27": {
+"transport": "motorbike",
+"query": "súp cua óc heo",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"28": {
+"transport": "motorbike",
+"query": "mì cay cấp 7",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"29": {
+"transport": "motorbike",
+"query": "lươn nướng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"30": {
+"transport": "motorbike",
+"query": "chè thái hoặc chè khúc bạch",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"31": {
+"transport": "motorbike",
+"query": "bánh tráng trộn",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"32": {
+"transport": "motorbike",
+"query": "bò kho bánh mì",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"33": {
+"transport": "motorbike",
+"query": "cơm gà xối mỡ",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"34": {
+"transport": "motorbike",
+"query": "bún chả hà nội",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"35": {
+"transport": "motorbike",
+"query": "quán lẩu dê",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"36": {
+"transport": "motorbike",
+"query": "bánh khọt",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"37": {
+"transport": "motorbike",
+"query": "quán cơm niêu",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"38": {
+"transport": "motorbike",
+"query": "ăn bò tơ",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"39": {
+"transport": "motorbike",
+"query": "bún mắm ngon",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"40": {
+"transport": "motorbike",
+"query": "quán cà phê yên tĩnh để học bài",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"41": {
+"transport": "motorbike",
+"query": "ăn đồ nhật",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Đi xe máy"
+],
+"chitchat": false
+},
+"42": {
+"transport": "motorbike",
+"query": "phở gà",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"43": {
+"transport": "motorbike",
+"query": "quán nhậu giá rẻ",
+"types": [
+"bar"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"44": {
+"transport": "motorbike",
+"query": "hột vịt lộn",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"45": {
+"transport": "motorbike",
+"query": "ăn chay",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Ăn chay",
+"Đi xe máy"
+],
+"chitchat": false
+},
+"46": {
+"transport": "motorbike",
+"query": "cháo lòng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"47": {
+"transport": "motorbike",
+"query": "lẩu hải sản tươi sống",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"48": {
+"transport": "motorbike",
+"query": "bánh ướt lòng gà",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"49": {
+"transport": "motorbike",
+"query": "cà phê yên tĩnh làm việc",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"50": {
+"transport": "motorbike",
+"query": "chỗ hẹn hò lãng mạn",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"51": {
+"transport": "motorbike",
+"query": "quán có view sông",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"52": {
+"transport": "motorbike",
+"query": "quán rooftop ngắm thành phố",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"53": {
+"transport": "motorbike",
+"query": "nhà hàng sang trọng để tiếp khách",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"54": {
+"transport": "motorbike",
+"query": "quán có chỗ cho trẻ em chơi",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Đi xe máy"
+],
+"chitchat": false
+},
+"55": {
+"transport": "motorbike",
+"query": "",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Nhóm đông"
+],
+"chitchat": false
+},
+"56": {
+"transport": "motorbike",
+"query": "cà phê sân vườn nhiều cây xanh",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"57": {
+"transport": "motorbike",
+"query": "quán cà phê có mèo",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"58": {
+"transport": "motorbike",
+"query": "",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Phòng riêng cho gia đình"
+],
+"chitchat": false
+},
+"59": {
+"transport": "motorbike",
+"query": "chụp hình sống ảo đẹp",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"60": {
+"transport": "motorbike",
+"query": "quán mở khuya",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Đi xe máy"
+],
+"chitchat": false
+},
+"61": {
+"transport": "motorbike",
+"query": "cà phê có nhạc acoustic",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"62": {
+"transport": "motorbike",
+"query": "quán vỉa hè bình dân",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"63": {
+"transport": "motorbike",
+"query": "",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Mát mẻ"
+],
+"chitchat": false
+},
+"64": {
+"transport": "motorbike",
+"query": "",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Thường đi xe máy"
+],
+"chitchat": true
+},
+"65": {
+"transport": "motorbike",
+"query": "quán cà phê phong cách vintage cổ điển",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"66": {
+"transport": "motorbike",
+"query": "lẩu nướng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": 6,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"67": {
+"transport": "motorbike",
+"query": "quán hải sản tươi sống có không gian rộng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"68": {
+"transport": "motorbike",
+"query": "nhà hàng chay yên tĩnh",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"69": {
+"transport": "motorbike",
+"query": "phở ngon mở cửa sáng sớm",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"70": {
+"transport": "motorbike",
+"query": "quán ăn gia đình có món bắc",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"71": {
+"transport": "motorbike",
+"query": "cà phê trứng kiểu hà nội",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"72": {
+"transport": "motorbike",
+"query": "buffet nướng không khói",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"73": {
+"transport": "motorbike",
+"query": "quán nhật có phòng riêng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"74": {
+"transport": "motorbike",
+"query": "ăn tối lãng mạn món Ý",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"75": {
+"transport": "motorbike",
+"query": "bún bò dưới 60k",
+"types": [
+"restaurant"
+],
+"max_price": 60000,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"76": {
+"transport": "motorbike",
+"query": "trà sữa có chỗ ngồi lâu",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"77": {
+"transport": "motorbike",
+"query": "quán nhậu có nhạc sống",
+"types": [
+"bar"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"78": {
+"transport": "motorbike",
+"query": "đặc sản miền tây cho khách nước ngoài",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"79": {
+"transport": "motorbike",
+"query": "bánh ngọt và cà phê kiểu Pháp",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"80": {
+"transport": "motorbike",
+"query": "lẩu bò ăn khuya",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"81": {
+"transport": "motorbike",
+"query": "quán bar có cocktail ngon",
+"types": [
+"bar"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"82": {
+"transport": "motorbike",
+"query": "bia thủ công",
+"types": [
+"bar"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"83": {
+"transport": "motorbike",
+"query": "karaoke",
+"types": [
+"entertainment"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"84": {
+"transport": "motorbike",
+"query": "chỗ chơi bida",
+"types": [
+"entertainment"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"85": {
+"transport": "motorbike",
+"query": "trà sữa trân châu",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"86": {
+"transport": "motorbike",
+"query": "cà phê muối",
+"types": [
+"cafe"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"87": {
+"transport": "motorbike",
+"query": "nước ép sinh tố trái cây",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"88": {
+"transport": "motorbike",
+"query": "rạp chiếu phim",
+"types": [
+"entertainment"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"89": {
+"transport": "motorbike",
+"query": "chỗ mua sắm có khu ăn uống",
+"types": [
+"shopping"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"90": {
+"transport": "motorbike",
+"query": "pub xem bóng đá",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"91": {
+"transport": "motorbike",
+"query": "món nóng nóng",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"92": {
+"transport": "motorbike",
+"query": "quán lươn",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"93": {
+"transport": "motorbike",
+"query": "thịt nướng",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Không ăn được hải sản"
+],
+"chitchat": false
+},
+"94": {
+"transport": "motorbike",
+"query": "món cay",
+"types": [],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [
+"Món ăn cay"
+],
+"chitchat": false
+},
+"95": {
+"transport": "motorbike",
+"query": "đồ ăn vặt",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"96": {
+"transport": "motorbike",
+"query": "quán ăn healthy ít dầu mỡ",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"97": {
+"transport": "motorbike",
+"query": "ăn sáng kiểu sài gòn xưa",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"98": {
+"transport": "motorbike",
+"query": "món huế",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"99": {
+"transport": "motorbike",
+"query": "quán bán thịt cừu",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+},
+"100": {
+"transport": "motorbike",
+"query": "ăn gì cho người già dễ nhai",
+"types": [
+"restaurant"
+],
+"max_price": null,
+"open_now": false,
+"people": null,
+"mode": "mix",
+"remember": [],
+"chitchat": false
+}
+}

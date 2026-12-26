@@ -1,0 +1,42 @@
+cũ 0.61 s/câu
+mới 0.62 s/câu
+cũ: đúng 74.7% | mon 77% | khongdau 75% | khonggian 74% | kethop 63% | uongchoi 74% | latleo 84% | chưa chấm 0 | câu không ra quán đúng nào: 2/29
+mới: đúng 85.1% | mon 87% | khongdau 84% | khonggian 93% | kethop 64% | uongchoi 95% | latleo 84% | chưa chấm 0 | câu không ra quán đúng nào: 1/29
+= chênh +10.3%, khoảng tin cậy 95% +4.0% đến +17.1%; câu tốt lên 11, kém đi 1
+1 mình muốn ăn bún bò Huế 100% -> 100%
+4 tìm chỗ ăn cơm tấm sườn bì chả 100% -> 100%
+5 ăn hủ tiếu Nam Vang 54% -> 100%
+8 ăn ốc với bạn 100% -> 100%
+11 pizza đế mỏng 87% -> 88%
+12 đồ nướng Hàn Quốc 100% -> 100%
+13 bún đậu mắm tôm 100% -> 100%
+16 lẩu Thái chua cay 77% -> 100%
+28 mì cay cấp 7 55% -> 83%
+30 chè Thái hoặc chè khúc bạch 0% -> 0%
+36 them banh khot 100% -> 100%
+38 an bo to 100% -> 100%
+39 bun mam ngon 100% -> 100%
+43 quan nhau gia re 0% -> 36%
+51 quán có view sông 100% -> 100%
+52 quán rooftop ngắm thành phố 86% -> 100%
+60 quán mở khuya sau 12 giờ đêm 61% -> 86%
+62 quán vỉa hè bình dân 52% -> 81%
+65 quán cà phê phong cách vintage cổ điển 70% -> 100%
+68 nhà hàng chay yên tĩnh 89% -> 100%
+72 buffet nướng không khói 26% -> 42%
+75 bún bò dưới 60k 100% -> 100%
+78 đặc sản miền Tây cho khách nước ngoài 37% -> 15%
+83 karaoke cho nhóm bạn 100% -> 100%
+86 cà phê muối 100% -> 100%
+90 pub xem bóng đá 23% -> 84%
+93 mình không ăn được hải sản, tìm quán thịt nướng 52% -> 52%
+95 đồ ăn vặt cho buổi chiều 100% -> 100%
+99 quán bán thịt cừu 100% -> 100%
+
+== 71 câu dev; dòng 'máy học' là mức trần: quán chưa chấm chỉ loại cái sai rõ, còn lại tính đúng
+cũ: đúng 69.8% | mon 81% | khongdau 84% | khonggian 43% | kethop 59% | uongchoi 86% | latleo 59% | chưa chấm 0 | câu không ra quán đúng nào: 9/71
+mới: đúng 85.7% | mon 97% | khongdau 95% | khonggian 76% | kethop 70% | uongchoi 92% | latleo 69% | chưa chấm 0 | câu không ra quán đúng nào: 3/71
+máy học: đúng 80.7% | mon 91% | khongdau 92% | khonggian 68% | kethop 63% | uongchoi 90% | latleo 70% | chưa chấm 2 | câu không ra quán đúng nào: 5/71
+mới so với cũ: +15.9%, khoảng tin cậy 95% +10.2% đến +22.8%
+máy học so với mới: -5.0%, khoảng tin cậy 95% -9.8% đến -0.4%
+trọng số {'gần nghĩa': 0.27, 'hạng gần nghĩa': 0.34, 'từ': 0.02, 'từ ở tên': 0.08, 'cụm': -0.65, 'bình luận': 1.02, 'đáp ứng': 4.52, 'có AI': -0.03}

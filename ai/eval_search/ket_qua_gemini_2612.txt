@@ -1,0 +1,34 @@
+lô 0 28; lô 1 32; lô 2 26; lô 3 30; lô 4 24; lô 5 31; lô 6 31; lô 7 30; 
+đủ 232 / 232 Counter({1: 159, 0: 72, 2: 1})
+không tính cặp Gemini không chắc: 231 cặp, trùng 90.9%, kappa 0.78
+không chắc = sai: 232 cặp, trùng 90.5%, kappa 0.77
+
+## nhãn Claude
+cũ: đúng 74.7% | mon 77% | khongdau 75% | khonggian 74% | kethop 63% | uongchoi 74% | latleo 84% | chưa chấm 0 | câu không ra quán đúng nào: 2/29
+mới: đúng 85.1% | mon 87% | khongdau 84% | khonggian 93% | kethop 64% | uongchoi 95% | latleo 84% | chưa chấm 0 | câu không ra quán đúng nào: 1/29
+chênh +10.3% KTC95 +4.0% đến +17.1%; tốt lên 11, kém đi 1
+
+## nhãn Gemini (không chắc = sai)
+cũ: đúng 67.6% | mon 72% | khongdau 75% | khonggian 74% | kethop 34% | uongchoi 67% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 4/29
+mới: đúng 79.3% | mon 81% | khongdau 84% | khonggian 96% | kethop 44% | uongchoi 87% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 2/29
+chênh +11.6% KTC95 +5.8% đến +18.2%; tốt lên 12, kém đi 0
+
+## nhãn Gemini (không chắc = đúng)
+cũ: đúng 68.2% | mon 72% | khongdau 75% | khonggian 74% | kethop 38% | uongchoi 67% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 4/29
+mới: đúng 79.8% | mon 81% | khongdau 84% | khonggian 96% | kethop 48% | uongchoi 87% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 2/29
+chênh +11.6% KTC95 +5.6% đến +18.4%; tốt lên 12, kém đi 0
+
+## cả hai cùng chấm đúng
+cũ: đúng 66.8% | mon 70% | khongdau 75% | khonggian 74% | kethop 34% | uongchoi 67% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 4/29
+mới: đúng 77.9% | mon 81% | khongdau 84% | khonggian 93% | kethop 36% | uongchoi 87% | latleo 79% | chưa chấm 0 | câu không ra quán đúng nào: 3/29
+chênh +11.0% KTC95 +5.3% đến +17.3%; tốt lên 12, kém đi 0
+4 tìm chỗ ăn cơm tấm sườn bì chả | C 100%->100% | G 64%->66% | ['Cơm Tấm Cám - Chả Cua Tươi C1 G0', 'Cơm tấm Thành C1 G0', 'Quán Cơm Tấm 759. Cơm tấm bà Sang C1 G0', 'Cơm Tấm Mười C1 G0']
+11 pizza đế mỏng | C 87%->88% | G 47%->60% | ["Al Fresco's Phan Xích Long C1 G0", "Pizza 4P's Bến Thành C1 G0", 'Pizza Whassup(피자와썹) Phú Nhuận C1 G0']
+16 lẩu Thái chua cay | C 77%->100% | G 100%->100% | ['Lẩu bò Khu Nhà Cháy C0 G1']
+62 quán vỉa hè bình dân | C 52%->81% | G 52%->92% | ['Bánh Khọt Út Mai | Bánh khọt ngon Gò Vấp | C0 G1']
+68 nhà hàng chay yên tĩnh | C 89%->100% | G 78%->89% | ['Nhà Hàng Chay Mộc Nhiên Trường Sa C1 G0']
+72 buffet nướng không khói | C 26%->42% | G 0%->0% | ['Subin BBQ - Buffet Nướng Hàn Quốc Vincom T C1 G0']
+75 bún bò dưới 60k | C 100%->100% | G 57%->57% | ['Bò Kho - Bún Bò - Hủ Tíu Xương Heo Diễm Ph C1 G0', 'Bún bò - Bún mọc - Hủ tiếu mì Hà C1 G2', 'Bún bò 68 Ngon C1 G0']
+78 đặc sản miền Tây cho khách nước ngoài | C 37%->15% | G 0%->30% | ['NHÀ HÀNG NGON C0 G1', 'Bánh Xèo Miền Tây THANH PHƯƠNG C1 G0', 'Quán Bánh Xèo Miền Tây 139 C1 G0', 'Bún Mắm Miền Tây C1 G0', 'Quán Bụi Garden C0 G1']
+83 karaoke cho nhóm bạn | C 100%->100% | G 77%->77% | ['Karaoke Như Ý C1 G0', 'Karaoke 550 C1 G0']
+95 đồ ăn vặt cho buổi chiều | C 100%->100% | G 86%->86% | ['Ăn vặt Sài Thành C1 G0']
