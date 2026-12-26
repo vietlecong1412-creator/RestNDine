@@ -213,7 +213,7 @@ public sealed class RoomServiceTests : IDisposable
     [Fact]
     public async Task Vùng_chung_chỉ_có_nơi_khớp_kém_thì_không_khen_là_đúng_ý()
     {
-        _ai.Fit = 0.2;
+        _ai.Fit = 0.1;
         var (code, host, _) = await ReadyRoomAsync();
         await Svc().SuggestAsync(code, host);
         Assert.Empty((await Svc().ViewAsync(code, host)).Picks);

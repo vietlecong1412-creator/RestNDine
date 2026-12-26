@@ -308,8 +308,8 @@ namespace DACS.Services
             }
             hits = hits.Where(h => h.Matched != false).GroupBy(h => h.Id).Select(g => g.MaxBy(h => h.Fit ?? h.Score)!).ToList();
             // Không chia cho điểm cao nhất trong vùng chung: vùng chỉ có nơi khớp kém thì nơi đó cũng thành "đúng ý".
-            // Nhân 1,5: đo trên 10 món x 6 khu vực thì mốc "đúng ý" (0,5) hợp nhất là một phần ba mức của nơi khớp nhất
-            return (hits.ToDictionary(h => h.Id, h => Math.Min(h.Fit * 1.5 ?? h.Score, 1)),
+            // Nhân 2,5: trên 863 cặp đã chấm (ai/eval_search) mốc "đúng ý" (0,5) hợp nhất là một phần năm mức của nơi khớp nhất
+            return (hits.ToDictionary(h => h.Id, h => Math.Min(h.Fit * 2.5 ?? h.Score, 1)),
                 hits.Where(h => !string.IsNullOrWhiteSpace(h.Reason)).ToDictionary(h => h.Id, h => h.Reason!), byAi);
         }
 
