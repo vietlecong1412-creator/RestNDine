@@ -251,6 +251,8 @@ class Searcher:
         query = re.sub(r"\b(món|mon|ăn|an) chay\b", "đồ chay", unicodedata.normalize("NFC", query), flags=re.I)
         # Gõ không dấu: "com chay" trùng "cơm cháy", mà người hỏi thường muốn ăn chay
         query = re.sub(r"\bdo chay\b", "đồ chay", re.sub(r"\bcom chay\b", "cơm chay", query, flags=re.I), flags=re.I)
+        # Ăn chay là điều kiện bắt buộc: "quán cơm chay" không được khớp "Quán Cơm Nga" chỉ vì có cụm "quán cơm"
+        veg = re.search(r"(?<!không )(?<!không đồ )\bchay\b(?! (?:bộ|bo|xe))", query.lower()) is not None
         q = self.enc([query])[0]
         # Gộp các bảng xếp hạng (reciprocal rank fusion): không phải cân thang điểm giữa các cách
         score = _rrf(self.vecs @ q)
@@ -276,12 +278,17 @@ class Searcher:
         informative = {t for t in terms if lex_all.idf.get(t, 0) >= MIN_IDF}
         matched = (lex_all.score(informative) > 0) | (lex_head.score(informative) > 0)
         matched = said > 0 if unknown and found else matched | (said > 0)
+        if veg:  # mô tả ghi "chay" (có dấu, không lẫn "chạy", "cháy") hoặc từ 2 khách nhắc trong bình luận
+            chay = _mentions(" chay")
+            matched = np.array([int(i) in chay or "chay" in tf for i, tf in zip(self.ids, self.lex[True][0].tf)])
         best = float(score[matched].max()) if matched.any() else 1.0  # trên mọi nơi, không chỉ [allowed]
         order = np.argsort(-score)
         out = []
         for i in order:
             pid = int(self.ids[i])
             if allowed is not None and pid not in allowed:
+                continue
+            if veg and not matched[i]:
                 continue
             out.append({"id": pid, "score": round(float(score[i]), 4), "fit": round(float(score[i]) / best, 3), "matched": bool(matched[i]),
                         "reason": f"{found[pid]} khách nhắc tới “{phrase}” trong bình luận" if unknown and pid in found
@@ -314,6 +321,9 @@ def selfcheck():
     bad += [q for q in ["đà điểu", "quán đà điểu"]  # không được khớp Đà Lạt / Đà Nẵng
             if any(r["matched"] and "đà điểu" not in (r["reason"] or "") for r in s.search(q))]
     bad += [q for q in ["món chay", "ăn chay"] if sum(r["matched"] for r in s.search(q, k=100)) < 45]
+    veg = _mentions(" chay")  # hỏi đồ chay thì mọi nơi trả về đều phải có dấu hiệu bán món chay
+    bad += [q for q in ["quán cơm chay", "com chay", "lẩu chay", "cà phê có đồ chay"]
+            if not (rs := s.search(q, k=40)) or any(r["id"] not in veg and "chay" not in _terms(s.texts[list(s.ids).index(r["id"])], True) for r in rs)]
     bad += [q for q in ["com chay"] if "chay" not in str(s.texts[list(s.ids).index(s.search(q, k=1)[0]["id"])]).lower().split(". ")[0]]
     bad += [q for q in ["đà điểu", "ăn cua", "thịt dê"] if not s.specific(q)]
     bad += [q for q in ["quán ăn ngon", "ăn gì bây giờ"] if s.specific(q)]
